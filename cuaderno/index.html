@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Práctica de operaciones</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1f2433; --muted:#5b6275; --line:#c9d0de; --accent:#2f6fde; --accent-ink:#ffffff;
+  --ok:#1e8e3e; --ok-bg:#e3f5e8; --bad:#d93025; --bad-bg:#fde7e5; --sol:#7b3fbf; --sol-bg:#f0e6fb; --warn:#b45f06;
+  --um:#7b3fbf; --c:#d93025; --d:#e8710a; --u:#1a73e8;
+  --cell:42px; --gap:6px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#13151b; --card:#1d2029; --ink:#e8eaf0; --muted:#a3a9b8; --line:#3b4050; --accent:#6f9cff; --accent-ink:#0d1020;
+    --ok:#5bd17f; --ok-bg:#15331f; --bad:#ff7b72; --bad-bg:#3d1a19; --sol:#c49bff; --sol-bg:#2c1f40; --warn:#ffb15c;
+    --um:#c49bff; --c:#ff7b72; --d:#ffa657; --u:#79b8ff;
+  }
+}
+/* Casilla fluida: 32 px en 360 px de ancho, hasta 50 px en escritorio */
+:root{ --cell:clamp(32px, 9vw, 50px); --gap:clamp(4px, 1.4vw, 8px); }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{touch-action:manipulation}
+header{padding:12px 12px 0;max-width:1100px;margin:0 auto}
+h1{font-size:clamp(1.3rem,4.5vw,1.8rem);margin:4px 0 10px;text-align:center}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media (max-width:560px){ .tabs{grid-template-columns:repeat(2,1fr)} }
+.tab{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 6px;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tab{min-height:48px}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+@media (max-width:440px){ main{padding:8px} .panel{padding:10px} }
+.panel[hidden]{display:none!important}
+.panel h2{margin:0 0 10px;font-size:1.2rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.chipsep{flex-basis:100%;font-size:.8rem;color:var(--muted);margin-top:2px}
+.chip.lv{font-weight:700}
+.chip.lv-b{border-color:#1e8e3e} .chip.lv-i{border-color:#e8710a} .chip.lv-a{border-color:#d93025}
+.chip.lv-b[aria-pressed="true"]{background:#1e8e3e;border-color:#1e8e3e;color:#fff}
+.chip.lv-i[aria-pressed="true"]{background:#c25a00;border-color:#c25a00;color:#fff}
+.chip.lv-a[aria-pressed="true"]{background:#c5221f;border-color:#c5221f;color:#fff}
+.lvdesc{margin:-4px 0 8px;font-size:.9rem;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.zone{overflow-x:auto;padding:10px 2px 16px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.btn{border:2px solid var(--accent);background:transparent;color:var(--accent);border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible{outline:3px solid var(--d);outline-offset:2px}
+.status{min-height:1.5em;text-align:center;font-weight:700;margin:12px 0 4px}
+.status.ok{color:var(--ok)} .status.bad{color:var(--bad)} .status.sol{color:var(--sol)} .status.warn{color:var(--warn)}
+.hist h3{font-size:1rem;margin:14px 0 6px}
+.log{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto;border-top:1px solid var(--line)}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:.95rem}
+.log li.ok .mk{color:var(--ok)} .log li.bad .mk{color:var(--bad)} .log li.sol .mk{color:var(--sol)}
+.log li.empty{color:var(--muted);justify-content:center}
+.mk{font-weight:700;white-space:nowrap}
+.chip{min-height:40px}
+.actions .btn{flex:1 1 120px;max-width:220px;min-height:46px}
+
+/* Escritorio ancho y celular horizontal: ejercicio a la izquierda, controles a la derecha */
+@media (min-width:960px), (orientation:landscape) and (max-height:520px){
+  .panel{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);column-gap:24px;align-items:start}
+  .panel > *{grid-column:2}
+  .panel > .zone{grid-column:1;grid-row:1 / span 7;align-self:start}
+  .actions{justify-content:flex-start}
+  .status{text-align:left}
+}
+@media (orientation:landscape) and (max-height:520px){
+  header{padding-top:6px}
+  h1{font-size:1.15rem;margin:0 0 6px}
+  .tabs{grid-template-columns:repeat(4,1fr)}
+  .tab{min-height:40px;padding:6px 4px;font-size:.85rem}
+  main{padding:8px}
+  .panel{padding:10px}
+  .panel h2{font-size:1rem;margin-bottom:6px}
+  .chip{min-height:34px;padding:4px 10px;font-size:.85rem}
+  .log{max-height:110px}
+  :root{ --cell:clamp(30px, 9.5svh, 44px); }
+}
+
+/* Cuadrículas */
+.grid{display:grid;gap:var(--gap);width:max-content;margin:0 auto;align-items:center}
+.num{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.62);font-weight:700}
+.lbl{font-size:.8rem;font-weight:800;text-align:center;align-self:end}
+.lbl.UM{color:var(--um)} .lbl.C{color:var(--c)} .lbl.D{color:var(--d)} .lbl.U{color:var(--u)}
+input.dg{width:var(--cell);height:var(--cell);padding:0;text-align:center;font:inherit;font-size:calc(var(--cell)*.56);font-weight:700;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);caret-color:transparent}
+input.dg:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input.help{width:calc(var(--cell)*.74);height:calc(var(--cell)*.66);padding:0;justify-self:center;text-align:center;font:inherit;font-size:16px;font-weight:700;border:2px dotted var(--muted);border-radius:6px;background:transparent;color:var(--muted)}
+input.help:focus{outline:2px solid var(--accent)}
+input.ok{border-color:var(--ok)!important;background:var(--ok-bg)!important;color:var(--ok)!important}
+input.bad{border-color:var(--bad)!important;background:var(--bad-bg)!important;color:var(--bad)!important}
+input.sol{border-color:var(--sol)!important;background:var(--sol-bg)!important;color:var(--sol)!important}
+.sign{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.7);font-weight:800}
+.bar{height:3px;background:var(--ink);border-radius:2px}
+.note{font-size:.85rem;color:var(--muted);white-space:nowrap;padding-left:4px}
+.uline{height:3px;background:var(--ink);align-self:end;margin-bottom:calc(var(--gap) * -0.5 - 1.5px);pointer-events:none;z-index:1;border-radius:2px}
+.dvr{border-left:3px solid var(--ink);padding-left:8px;display:flex;flex-direction:column;gap:var(--gap);align-self:start}
+.dvr .divisor{border-bottom:3px solid var(--ink);padding-bottom:2px}
+.qrow{display:flex;flex-wrap:wrap;gap:var(--gap);align-items:center}
+/* En pantallas angostas la nota «← cociente» baja debajo de las casillas */
+@media (max-width:480px), (orientation:landscape) and (max-height:520px){
+  .qrow{width:calc(var(--cell) * var(--qn) + var(--gap) * (var(--qn) - 1))}
+  .qrow .note{flex-basis:100%;padding-left:0;font-size:.8rem}
+}
+.custom form input{font-size:16px}
+.custom form .btn{min-height:44px}
+.custom{margin:4px 0 6px;font-size:.95rem}
+.custom summary{cursor:pointer;color:var(--accent);font-weight:700}
+.custom form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.custom input{width:5.5em;padding:8px;font:inherit;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);text-align:center}
+.custom input.small{width:3em}
+
+/* Rueda */
+.wtop{display:flex;justify-content:center;gap:16px;font-weight:700;margin-bottom:6px}
+.timer{font-variant-numeric:tabular-nums;color:var(--muted)}
+.wheel{position:relative;width:min(100%,460px);aspect-ratio:1/1;margin:0 auto 10px}
+@media (orientation:landscape) and (max-height:520px){
+  .wheel{width:min(100%, calc(100svh - 110px));min-width:230px;margin-bottom:0}
+  .wtop{margin-bottom:2px;font-size:.9rem}
+}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%}
+.wheel .ray{stroke:var(--line);stroke-width:.5}
+.wheel .ring{fill:none;stroke:var(--line);stroke-width:.4;stroke-dasharray:1.5 1.5}
+.wcenter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1/1;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(20px,7vw,34px)}
+.wnum{position:absolute;transform:translate(-50%,-50%);width:11%;aspect-ratio:1/1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--card);border:2px solid var(--line);font-size:clamp(14px,4vw,20px)}
+.wslot{position:absolute;transform:translate(-50%,-50%);width:14.5%}
+.wslot input{display:block;width:100%;aspect-ratio:1/1;height:auto;padding:0;border-radius:50%;text-align:center;font:inherit;font-weight:800;font-size:clamp(16px,4.4vw,22px);border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.wslot input:focus{outline:3px solid var(--accent);outline-offset:1px}
+.fix{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;color:var(--bad);white-space:nowrap;background:var(--card);padding:0 4px;border-radius:4px;z-index:2}
+
+/* ---------- Impresión A4 ---------- */
+.printbox form{align-items:center}
+.pform label{display:inline-flex;align-items:center;gap:6px}
+.pform label.chk input{width:auto}
+.phint{margin:6px 0 0;color:var(--muted);font-size:.85rem}
+#print-area{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff!important;color:#000!important;padding:0!important}
+  body > header, body > main{display:none!important}
+  #print-area{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.sheet{width:190mm;height:277mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;page-break-after:always;color:#000;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sheet:last-child{break-after:auto;page-break-after:auto}
+.sheet-head{height:17mm;display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;border-bottom:.4mm solid #000;padding-bottom:2mm;margin-bottom:3mm;font-size:10pt}
+.sheet-head h2{font-size:14pt;margin:0}
+.sheet-head .sub{font-size:8.5pt;color:#444;margin-top:1mm}
+.sheet-head .who{display:flex;flex-direction:column;gap:2.5mm;text-align:right;white-space:nowrap}
+.sheet-grid{flex:1;display:grid;gap:3mm;min-height:0}
+.pex{position:relative;border:.3mm dashed #aaa;border-radius:2mm;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:0}
+.plv{position:absolute;top:1.2mm;right:2mm;font-size:7.5pt;font-weight:800;padding:.2mm 1.6mm;border-radius:1mm;color:#fff}
+.plv-b{background:#1e8e3e} .plv-i{background:#c25a00} .plv-a{background:#c5221f}
+.lvset{border:2px solid var(--line);border-radius:10px;padding:4px 10px 8px;margin:0;display:flex;flex-wrap:wrap;gap:6px 14px;flex-basis:100%}
+.lvset legend{font-size:.85rem;color:var(--muted);padding:0 4px}
+.lvchk{font-weight:700;min-height:36px}
+.lvchk input{width:20px;height:20px}
+.lvchk-b{color:#1e8e3e} .lvchk-i{color:#c25a00} .lvchk-a{color:#c5221f}
+@media (prefers-color-scheme: dark){ .lvchk-b{color:#5bd17f} .lvchk-i{color:#ffa657} .lvchk-a{color:#ff7b72} }
+.pform select{padding:8px;font:inherit;font-size:16px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.pex .pn{position:absolute;top:1.2mm;left:2mm;font-size:9pt;font-weight:800}
+.pg{display:grid;font-weight:700;color:#000}
+.pt{display:flex;align-items:center;justify-content:center;font-size:calc(var(--c)*.62);line-height:1}
+.pl{display:flex;align-items:flex-end;justify-content:center;font-size:max(6pt,calc(var(--c)*.3));font-weight:800}
+.pl.UM{color:#7b3fbf} .pl.C{color:#d93025} .pl.D{color:#e8710a} .pl.U{color:#1a73e8}
+.pb{width:84%;height:84%;place-self:center;border:.35mm solid #000;border-radius:.8mm;display:flex;align-items:center;justify-content:center;font-size:calc(var(--c)*.55);color:#7b3fbf}
+.pb.ph{width:60%;height:78%;border:.35mm dotted #666;font-size:calc(var(--c)*.42)}
+.pbar{height:.6mm;background:#000;align-self:center}
+.pvl{border-left:.6mm solid #000;justify-self:start;align-self:stretch;margin-left:-.3mm}
+.phl{border-bottom:.6mm solid #000;align-self:end}
+.pul{border-bottom:.45mm solid #000;align-self:end;margin-bottom:-.3mm;margin-left:8%;margin-right:8%}
+
+/* ---------- Modo incrustado (Laberinto Educativo): solo la cuadrícula, Revisar y el mensaje ---------- */
+html.embed body > header, html.embed .chips, html.embed .lvdesc, html.embed .hist, html.embed .panel h2{display:none!important}
+html.embed main{padding:6px}
+html.embed .panel{border:none;padding:6px;display:block}
+html.embed .panel > *{grid-column:auto}
+html.embed .actions{justify-content:center}
+html.embed .status{text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Práctica de operaciones</h1>
+  <nav class="tabs" role="tablist" aria-label="Elige qué practicar">
+    <button class="tab" role="tab" type="button" id="t-rueda" aria-controls="p-rueda" aria-selected="true">🎡 Rueda de multiplicar</button>
+    <button class="tab" role="tab" type="button" id="t-suma" aria-controls="p-suma" aria-selected="false">➕ Sumas</button>
+    <button class="tab" role="tab" type="button" id="t-resta" aria-controls="p-resta" aria-selected="false">➖ Restas</button>
+    <button class="tab" role="tab" type="button" id="t-div" aria-controls="p-div" aria-selected="false">➗ Divisiones</button>
+  </nav>
+</header>
+<main>
+  <section class="panel" role="tabpanel" id="p-rueda" aria-labelledby="t-rueda"><h2>Rueda de multiplicar</h2></section>
+  <section class="panel" role="tabpanel" id="p-suma" aria-labelledby="t-suma" hidden><h2>Sumas</h2></section>
+  <section class="panel" role="tabpanel" id="p-resta" aria-labelledby="t-resta" hidden><h2>Restas</h2></section>
+  <section class="panel" role="tabpanel" id="p-div" aria-labelledby="t-div" hidden><h2>Divisiones</h2></section>
+</main>
+<div id="print-area" aria-hidden="true"></div>
+<script>
+(function(){
+"use strict";
+
+/* ---------- Utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})){
+    if (v === false || v == null) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach(c => { if (c == null || c === false) return; e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const POS = ['UM', 'C', 'D', 'U'];
+const posName = (n, i) => POS[4 - n + i];
+const MINUS = '−';
+const place = (el, col, row) => { el.style.gridColumn = String(col); el.style.gridRow = String(row); return el; };
+const clearMark = t => t.classList.remove('ok', 'bad', 'sol');
+const fmtSec = ms => (ms / 1000).toFixed(1).replace('.', ',');
+
+function digitInput(label, extraClass){
+  return h('input', {
+    class: 'dg' + (extraClass ? ' ' + extraClass : ''), type: 'text', inputmode: 'numeric', pattern: '[0-9]*',
+    maxlength: '1', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label
+  });
+}
+function helpInput(label){
+  return h('input', {
+    class: 'help', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '2',
+    autocomplete: 'off', 'aria-label': label, title: 'Casilla de ayuda (no se califica)'
+  });
+}
+
+/* Califica una fila: los ceros a la izquierda son opcionales (vacío o 0). */
+function gradeRow(cells, exp){
+  const nz = exp.search(/[1-9]/);
+  const start = nz === -1 ? exp.length - 1 : nz;
+  let missing = false, ok = true;
+  cells.forEach((c, i) => {
+    const v = c.value;
+    if (i < start) c._ok = (v === '' || v === '0');
+    else { if (v === '') missing = true; c._ok = (v === exp[i]); }
+    if (!c._ok) ok = false;
+  });
+  return { missing, ok, start };
+}
+
+const MOD = {};
+const NIVELES_SUMA = [
+  ['b', 'Básico', 'Básico: números de 2 cifras, sin llevar.'],
+  ['i', 'Intermedio', 'Intermedio: 2 o 3 cifras, con una llevada.'],
+  ['a', 'Avanzado', 'Avanzado: 3 o 4 cifras, con dos o más llevadas.']];
+const NIVELES_RESTA = [
+  ['b', 'Básico', 'Básico: números de 2 cifras, sin prestar.'],
+  ['i', 'Intermedio', 'Intermedio: 2 o 3 cifras, con un préstamo.'],
+  ['a', 'Avanzado', 'Avanzado: 3 o 4 cifras, con dos o más préstamos (a veces con ceros).']];
+const NIVELES_DIV = [
+  ['b', 'Básico', 'Básico: 2 cifras entre 2, 3, 4 o 5. La primera cifra alcanza.'],
+  ['i', 'Intermedio', 'Intermedio: 3 cifras entre 2 a 9. A veces hay que tomar dos cifras.'],
+  ['a', 'Avanzado', 'Avanzado: 4 cifras entre 3 a 9, con ceros en el cociente.']];
+const TABLAS = { b: [2, 3, 5], i: [4, 6], a: [7, 8, 9] };
+const NIVELES_RUEDA = [
+  ['b', 'Básico', 'Básico: tablas del 2, 3 y 5.'],
+  ['i', 'Intermedio', 'Intermedio: tablas del 4 y 6.'],
+  ['a', 'Avanzado', 'Avanzado: tablas del 7, 8 y 9.'],
+  ['|', 'o una tabla:']];
+for (let n = 2; n <= 9; n++) NIVELES_RUEDA.push([n, 'Tabla del ' + n, 'Solo la tabla del ' + n + '.']);
+NIVELES_RUEDA.push(['r', 'Al azar', 'Una tabla al azar del 2 al 9.']);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const tablaDe = lv => (typeof lv === 'number' ? lv : lv === 'r' ? rnd(2, 9) : pick(TABLAS[lv] || TABLAS.b));
+
+/* ---------- Pestañas ---------- */
+const tabs = [...document.querySelectorAll('.tab')];
+tabs.forEach((t, i) => {
+  t.addEventListener('click', () => selectTab(i));
+  t.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      selectTab(j); tabs[j].focus();
+    }
+  });
+});
+function selectTab(i){
+  tabs.forEach((t, j) => {
+    t.setAttribute('aria-selected', String(i === j));
+    t.tabIndex = i === j ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = i !== j;
+  });
+}
+
+/* ---------- Estructura común de cada módulo ---------- */
+function shell(key, levels, newText){
+  const panel = document.getElementById('p-' + key);
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Nivel' });
+  const extra = h('div');
+  const zone = h('div', { class: 'zone' });
+  const bRev = h('button', { class: 'btn primary', type: 'button' }, 'Revisar');
+  const bSol = h('button', { class: 'btn', type: 'button' }, 'Ver solución');
+  const bNew = h('button', { class: 'btn', type: 'button' }, newText);
+  const status = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
+  const list = h('ul', { class: 'log' }, h('li', { class: 'empty' }, 'Todavía no hay intentos.'));
+  const desc = h('p', { class: 'lvdesc' });
+  panel.append(chips, desc, extra, zone, h('div', { class: 'actions' }, bRev, bSol, bNew), status,
+    h('section', { class: 'hist' }, h('h3', null, 'Tus intentos de hoy'), list));
+
+  const S = { key, panel, chips, extra, zone, bRev, bSol, bNew, status, list,
+    level: levels[0][0], levelLabel: levels[0][1], levelDesc: levels[0][2] || '', order: [] };
+  MOD[key] = S;
+  const showDesc = () => { desc.textContent = S.levelDesc; desc.hidden = !S.levelDesc; };
+  levels.forEach(([val, label, info]) => {
+    if (val === '|'){ chips.append(h('span', { class: 'chipsep' }, label)); return; }
+    const b = h('button', { type: 'button', class: 'chip' + (['b', 'i', 'a'].includes(val) ? ' lv lv-' + val : ''),
+      'aria-pressed': String(val === S.level), title: info || '' }, label);
+    b.addEventListener('click', () => {
+      S.level = val; S.levelLabel = label; S.levelDesc = info || '';
+      chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      b.setAttribute('aria-pressed', 'true');
+      showDesc();
+      S.render(true);
+    });
+    chips.append(b);
+  });
+  showDesc();
+  S.say = (msg, kind) => { status.textContent = msg; status.className = 'status' + (kind ? ' ' + kind : ''); };
+  S.log = (text, kind) => {
+    const e = list.querySelector('.empty'); if (e) e.remove();
+    const mark = kind === 'ok' ? '✔ correcta' : kind === 'sol' ? '◆ vio la solución' : '✘ con errores';
+    list.prepend(h('li', { class: kind }, h('span', null, text), h('span', { class: 'mk' }, mark)));
+    while (list.children.length > 60) list.lastChild.remove();
+  };
+  bRev.addEventListener('click', () => S.review());
+  bSol.addEventListener('click', () => S.solve());
+  bNew.addEventListener('click', () => S.render(true));
+  return S;
+}
+
+/* Navegación por teclado para casillas de una cifra (sumas, restas, divisiones). */
+function attachNav(S, leftIsNext){
+  const z = S.zone;
+  const go = (t, delta) => {
+    const o = S.order, i = o.indexOf(t) + delta;
+    if (i >= 0 && i < o.length){ o[i].focus(); o[i].select(); }
+  };
+  z.addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') e.target.select(); });
+  z.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.tagName !== 'INPUT') return;
+    if (e.key === 'Enter'){ e.preventDefault(); S.review(); return; }
+    if (!t.classList.contains('dg')) return;
+    if (/^[0-9]$/.test(e.key)){ e.preventDefault(); t.value = e.key; clearMark(t); go(t, 1); }
+    else if (e.key === 'Backspace'){ if (t.value === ''){ e.preventDefault(); go(t, -1); } else clearMark(t); }
+    else if (e.key === 'Delete'){ clearMark(t); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); go(t, leftIsNext ? 1 : -1); }
+    else if (e.key === 'ArrowRight'){ e.preventDefault(); go(t, leftIsNext ? -1 : 1); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); }
+  });
+  /* Respaldo para teclados de celular que no envían la tecla en keydown. */
+  z.addEventListener('input', e => {
+    const t = e.target;
+    if (t.tagName !== 'INPUT') return;
+    const digits = t.value.replace(/\D/g, '');
+    if (t.classList.contains('dg')){
+      t.value = digits.slice(-1); clearMark(t);
+      if (t.value) go(t, 1);
+    } else {
+      t.value = digits.slice(0, 2);
+    }
+  });
+}
+
+function focusFirstMissing(S){
+  const m = S.order.find(c => c._req && c.value === '');
+  if (m){ m.focus(); }
+}
+
+/* =========================================================
+   MÓDULO 1 — RUEDA DE MULTIPLICAR
+   ========================================================= */
+(function(){
+  const S = shell('rueda', NIVELES_RUEDA, 'Nueva rueda');
+  let N = 2, nums = [], slots = [], t0 = 0, timerId = 0, elapsed = 0, started = false, done = false;
+  const timerEl = h('span', { class: 'timer' }, '⏱ 0,0 s');
+  const titleEl = h('span');
+
+  function stopTimer(){ if (timerId){ clearInterval(timerId); timerId = 0; } if (started) elapsed = Date.now() - t0; timerEl.textContent = '⏱ ' + fmtSec(elapsed) + ' s'; }
+  function startTimer(){
+    if (started) return;
+    started = true; t0 = Date.now();
+    timerId = setInterval(() => { timerEl.textContent = '⏱ ' + fmtSec(Date.now() - t0) + ' s'; }, 100);
+  }
+
+  S.render = (focus) => {
+    stopTimer(); started = false; elapsed = 0; done = false;
+    timerEl.textContent = '⏱ 0,0 s';
+    N = tablaDe(S.level);
+    nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    titleEl.textContent = 'Tabla del ' + N;
+    S.say('Escribe cada resultado. El tiempo empieza con tu primera cifra.');
+
+    const R1 = 23, R2 = 38;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('aria-hidden', 'true');
+    const ring = document.createElementNS(ns, 'circle');
+    ring.setAttribute('cx', '50'); ring.setAttribute('cy', '50'); ring.setAttribute('r', String(R1)); ring.setAttribute('class', 'ring');
+    const wheel = h('div', { class: 'wheel', role: 'group', 'aria-label': 'Rueda de la tabla del ' + N });
+    slots = [];
+    const pts = [];
+    for (let i = 0; i < 10; i++){
+      const a = -Math.PI / 2 + i * (2 * Math.PI / 10);
+      pts.push({ c: Math.cos(a), s: Math.sin(a) });
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', '50'); line.setAttribute('y1', '50');
+      line.setAttribute('x2', String(50 + R2 * Math.cos(a))); line.setAttribute('y2', String(50 + R2 * Math.sin(a)));
+      line.setAttribute('class', 'ray');
+      svg.append(line);
+    }
+    svg.append(ring);
+    wheel.append(svg);
+    nums.forEach((m, i) => {
+      const p = pts[i];
+      wheel.append(h('div', { class: 'wnum', style: `left:${50 + R1 * p.c}%;top:${50 + R1 * p.s}%`, 'aria-hidden': 'true' }, m));
+      const inp = h('input', {
+        type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: '2', autocomplete: 'off',
+        'aria-label': `${m} por ${N}`
+      });
+      const fix = h('span', { class: 'fix', hidden: true });
+      const slot = h('div', { class: 'wslot', style: `left:${50 + R2 * p.c}%;top:${50 + R2 * p.s}%` }, inp, fix);
+      slots.push({ m, inp, fix });
+      wheel.append(slot);
+      inp.addEventListener('focus', () => inp.select());
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 2);
+        clearMark(inp); fix.hidden = true;
+        if (inp.value && !done) startTimer();
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter'){
+          e.preventDefault();
+          for (let k = 1; k < 10; k++){
+            const s = slots[(i + k) % 10];
+            if (s.inp.value === ''){ s.inp.focus(); return; }
+          }
+          S.review();
+        } else if (e.key === 'Backspace' && inp.value === '' && i > 0){
+          e.preventDefault(); slots[i - 1].inp.focus();
+        } else if (e.key.length === 1 && !/[0-9]/.test(e.key) && !e.ctrlKey && !e.metaKey){
+          e.preventDefault();
+        }
+      });
+    });
+    wheel.append(h('div', { class: 'wcenter', 'aria-hidden': 'true' }, '×' + N));
+    S.zone.replaceChildren(h('div', { class: 'wtop' }, titleEl, timerEl), wheel);
+    if (focus) slots[0].inp.focus();
+  };
+
+  S.review = () => {
+    if (done){ S.say('Esta rueda ya terminó. Toca «Nueva rueda» para seguir.', 'warn'); return; }
+    if (slots.every(s => s.inp.value === '')){ S.say('Primero escribe tus respuestas.', 'warn'); slots[0].inp.focus(); return; }
+    stopTimer();
+    let good = 0;
+    slots.forEach(s => {
+      const exp = s.m * N;
+      clearMark(s.inp);
+      if (s.inp.value !== '' && +s.inp.value === exp){ s.inp.classList.add('ok'); s.fix.hidden = true; good++; }
+      else { s.inp.classList.add('bad'); s.fix.textContent = '= ' + exp; s.fix.hidden = false; }
+    });
+    const t = fmtSec(elapsed);
+    if (good === 10){
+      done = true;
+      S.say(`¡10 de 10! Tabla del ${N} en ${t} s`, 'ok');
+      S.log(`Tabla del ${N} en ${t} s`, 'ok');
+    } else {
+      S.say(`${good} de 10, repasa las rojas.`, 'bad');
+      S.log(`Tabla del ${N}: ${good} de 10`, 'bad');
+    }
+  };
+
+  S.solve = () => {
+    if (done) return;
+    stopTimer(); done = true;
+    slots.forEach(s => {
+      const exp = s.m * N;
+      if (!(s.inp.value !== '' && +s.inp.value === exp)){
+        s.inp.value = String(exp); clearMark(s.inp); s.inp.classList.add('sol');
+      }
+      s.fix.hidden = true;
+    });
+    S.say(`Así queda la tabla del ${N}. Fíjate en las moradas y vuelve a intentarlo.`, 'sol');
+    S.log(`Tabla del ${N}`, 'sol');
+  };
+
+  S.render(false);
+})();
+
+/* =========================================================
+   MÓDULOS 2 Y 3 — SUMAS Y RESTAS
+   ========================================================= */
+
+/* Valor de cada casilla de ayuda: llevada (suma) o cifra tras el préstamo (resta). */
+function ayudas(ex, isSum){
+  const n = ex.n, out = new Array(n).fill('');
+  const da = String(ex.a).padStart(n, '0').split('').map(Number);
+  const db = String(ex.b).padStart(n, '0').split('').map(Number);
+  if (isSum){
+    let c = 0;
+    for (let i = n - 1; i >= 1; i--){ const s = da[i] + db[i] + c; c = s >= 10 ? 1 : 0; if (c) out[i - 1] = '1'; }
+  } else {
+    let br = 0;
+    for (let i = n - 1; i >= 0; i--){
+      let top = da[i] - br;
+      if (top < db[i]){ top += 10; br = 1; } else br = 0;
+      if (top !== da[i]) out[i] = String(top);
+    }
+  }
+  return out;
+}
+
+/* Cuenta llevadas (suma) y préstamos (resta), columna por columna. */
+function countCarries(a, b){
+  let c = 0, k = 0;
+  while (a > 0 || b > 0){ const s = a % 10 + b % 10 + c; c = s >= 10 ? 1 : 0; k += c; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+  return k;
+}
+function countBorrows(a, b){
+  let br = 0, k = 0;
+  while (a > 0 || b > 0){ const x = a % 10 - br, y = b % 10; br = x < y ? 1 : 0; k += br; a = Math.floor(a / 10); b = Math.floor(b / 10); }
+  return k;
+}
+const LV_AS = {
+  b: { n: () => 2, ok: k => k === 0 },
+  i: { n: () => rnd(2, 3), ok: k => k === 1 },
+  a: { n: () => (Math.random() < 0.7 ? 4 : 3), ok: k => k >= 2 }
+};
+/* Genera una suma o resta según el nivel (Básico, Intermedio, Avanzado). */
+function genAddSubLevel(op, lv){
+  const L = LV_AS[lv] || LV_AS.b, isSum = op === '+';
+  const n = L.n();
+  const nb = Math.random() < 0.3 ? n - 1 : n;
+  const conCero = !isSum && lv === 'a' && Math.random() < 0.5;   /* p. ej. 3004 − 1257 */
+  let last = null;
+  for (let t = 0; t < 4000; t++){
+    const a = rnd(10 ** (n - 1), 10 ** n - 1);
+    const b = nb === 1 ? rnd(2, 9) : rnd(10 ** (nb - 1), 10 ** nb - 1);
+    if (isSum ? a + b >= 10 ** n : b >= a) continue;
+    if (conCero && !/\d0\d/.test(String(a))) continue;
+    last = { a, b };
+    if (L.ok(isSum ? countCarries(a, b) : countBorrows(a, b))) return { a, b, n, r: isSum ? a + b : a - b };
+  }
+  if (!last) last = { a: 10 ** (n - 1) + 1, b: 1 };
+  return { a: last.a, b: last.b, n, r: isSum ? last.a + last.b : last.a - last.b };
+}
+
+function makeAddSub(key, op){
+  const isSum = op === '+';
+  const S = shell(key, isSum ? NIVELES_SUMA : NIVELES_RESTA, isSum ? 'Nueva suma' : 'Nueva resta');
+  attachNav(S, true);
+  let prev = '';
+  const sym = isSum ? '+' : MINUS;
+  const opText = ex => `${ex.a} ${sym} ${ex.b}`;
+
+  S.render = (focus) => {
+    let ex, guard = 0;
+    /* Modo incrustado: la app manda la operación (S.forced); la plantilla solo la presenta y califica. */
+    do { ex = S.forced || genAddSubLevel(op, S.level); guard++; } while (!S.forced && opText(ex) === prev && guard < 50);
+    prev = opText(ex);
+    const n = ex.n;
+    S.ex = ex; S.done = false;
+    S.say(isSum ? 'Empieza por las unidades (derecha). Las casillas punteadas son para tus llevadas.'
+                : 'Empieza por las unidades (derecha). Usa las casillas punteadas si necesitas prestar.');
+
+    const g = h('div', { class: 'grid', role: 'group', 'aria-label': (isSum ? 'Suma ' : 'Resta ') + opText(ex) });
+    g.style.gridTemplateColumns = `var(--cell) repeat(${n}, var(--cell)) auto`;
+    const aS = String(ex.a).padStart(n, ' '), bS = String(ex.b).padStart(n, ' ');
+    S.help = [];
+    for (let i = 0; i < n; i++){
+      const pn = posName(n, i);
+      g.append(place(h('div', { class: 'lbl ' + pn }, pn), i + 2, 1));
+      const withHelp = isSum ? i < n - 1 : true;
+      if (withHelp){
+        const hi = helpInput((isSum ? 'Llevada en ' : 'Ayuda de préstamo en ') + pn);
+        S.help[i] = hi;
+        g.append(place(hi, i + 2, 2));
+      }
+      g.append(place(h('div', { class: 'num' }, aS[i].trim()), i + 2, 3));
+      g.append(place(h('div', { class: 'num' }, bS[i].trim()), i + 2, 4));
+    }
+    g.append(place(h('div', { class: 'sign', 'aria-hidden': 'true' }, sym), 1, 4));
+    const bar = h('div', { class: 'bar' }); bar.style.gridColumn = `1 / span ${n + 1}`; bar.style.gridRow = '5';
+    g.append(bar);
+    S.cells = [];
+    for (let i = 0; i < n; i++){
+      const c = digitInput('Resultado, ' + posName(n, i));
+      S.cells.push(c);
+      g.append(place(c, i + 2, 6));
+    }
+    g.append(place(h('div', { class: 'note' }, isSum ? '← suma' : '← diferencia'), n + 2, 6));
+    S.order = S.cells.slice().reverse();     /* derecha a izquierda */
+    const exp = String(ex.r).padStart(n, '0');
+    const st = gradeRow(S.cells, exp).start; /* solo para marcar casillas obligatorias */
+    S.cells.forEach((c, i) => { c._req = i >= st; c._ok = false; });
+    S.zone.replaceChildren(g);
+    if (focus) S.order[0].focus();
+  };
+
+  S.review = () => {
+    const ex = S.ex;
+    if (S.done){ S.say(`¡Ya está resuelta! Toca «${isSum ? 'Nueva suma' : 'Nueva resta'}» para seguir.`, 'warn'); return; }
+    const exp = String(ex.r).padStart(ex.n, '0');
+    const g = gradeRow(S.cells, exp);
+    if (g.missing){ S.say('Te faltan cifras en el resultado. ¡Complétalas!', 'warn'); focusFirstMissing(S); return; }
+    S.cells.forEach(c => { clearMark(c); c.classList.add(c._ok ? 'ok' : 'bad'); });
+    if (g.ok){
+      S.done = true;
+      const chk = isSum ? `${ex.r} ${MINUS} ${ex.b} = ${ex.a}` : `${ex.b} + ${ex.r} = ${ex.a}`;
+      S.say(`¡Muy bien! ${opText(ex)} = ${ex.r}. Comprobación: ${chk}`, 'ok');
+      S.log(`${opText(ex)} = ${ex.r}`, 'ok');
+    } else {
+      S.say('Hay cifras en rojo. Revísalas y vuelve a intentarlo.', 'bad');
+      S.log(opText(ex), 'bad');
+    }
+  };
+
+  S.solve = () => {
+    const ex = S.ex;
+    if (S.done) return;
+    const n = ex.n, exp = String(ex.r).padStart(n, '0');
+    const g = gradeRow(S.cells, exp);
+    S.cells.forEach((c, i) => {
+      if (c._ok && c.value !== '') return;
+      c.value = i < g.start ? '' : exp[i];
+      clearMark(c); if (c.value !== '') c.classList.add('sol');
+    });
+    /* Ayudas: llevadas (suma) o cifras tras el préstamo (resta). */
+    const ay = ayudas(ex, isSum);
+    S.help.forEach((hi, i) => { if (!hi) return; hi.value = ay[i]; clearMark(hi); if (ay[i]) hi.classList.add('sol'); });
+    S.done = true;
+    S.say(`Así se resuelve: ${opText(ex)} = ${ex.r}. Mira las casillas moradas.`, 'sol');
+    S.log(`${opText(ex)} = ${ex.r}`, 'sol');
+  };
+
+  S.render(false);
+}
+makeAddSub('suma', '+');
+makeAddSub('resta', '-');
+
+/* =========================================================
+   MÓDULO 4 — DIVISIONES (método de la casita)
+   ========================================================= */
+function divSteps(D, d){
+  const s = String(D), n = s.length;
+  const k = (+s[0] >= d) ? 1 : 2;
+  let partial = s.slice(0, k), pos = k, quotient = '';
+  const steps = [];
+  for (;;){
+    const p = +partial, q = Math.floor(p / d), prod = String(q * d);
+    const rest = String(p - q * d).padStart(prod.length, '0');
+    steps.push({ partial, end: pos - 1, q, prod, rest });
+    quotient += q;
+    if (pos < n){ partial = rest + s[pos]; pos++; }
+    else return { k, steps, quotient, residuo: rest, n };
+  }
+}
+
+
+/* Genera una división según el nivel (Básico, Intermedio, Avanzado). */
+function genDivLevel(lv, avoid){
+  const conCero = lv === 'a' && Math.random() < 0.6;
+  let fallback = null;
+  for (let t = 0; t < 4000; t++){
+    let n, d;
+    if (lv === 'b'){ n = 2; d = rnd(2, 5); }
+    else if (lv === 'i'){ n = 3; d = rnd(2, 9); }
+    else { n = 4; d = rnd(3, 9); }
+    const D = rnd(10 ** (n - 1), 10 ** n - 1);
+    if (D < d || `${D}÷${d}` === avoid) continue;
+    const R = divSteps(D, d), ceros = R.quotient.slice(1).includes('0');
+    if (n >= 3 && R.quotient.length < 2) continue;
+    if (!fallback) fallback = { D, d };
+    if (lv === 'b' && (R.k !== 1 || ceros)) continue;
+    if (lv === 'i' && ceros) continue;
+    if (lv === 'a' && conCero && !ceros) continue;
+    return { D, d };
+  }
+  return fallback || { D: 714, d: 5 };
+}
+
+(function(){
+  const S = shell('div', NIVELES_DIV, 'Nueva división');
+  attachNav(S, false);
+  let prev = '';
+
+  /* Formulario opcional para practicar una división propia. */
+  const inD = h('input', { type: 'text', inputmode: 'numeric', maxlength: '4', 'aria-label': 'Dividendo', placeholder: '714' });
+  const ind = h('input', { type: 'text', inputmode: 'numeric', maxlength: '1', class: 'small', 'aria-label': 'Divisor', placeholder: '5' });
+  const form = h('form', null, inD, h('span', null, '÷'), ind, h('button', { class: 'btn', type: 'submit' }, 'Practicar'));
+  [inD, ind].forEach(i => i.addEventListener('input', () => { i.value = i.value.replace(/\D/g, ''); }));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const D = +inD.value, d = +ind.value;
+    if (!inD.value || inD.value.length < 2 || inD.value[0] === '0'){ S.say('El dividendo debe tener de 2 a 4 cifras.', 'warn'); return; }
+    if (!(d >= 2 && d <= 9)){ S.say('El divisor debe ser un número del 2 al 9.', 'warn'); return; }
+    if (D < d){ S.say('El dividendo debe ser mayor que el divisor.', 'warn'); return; }
+    S.build(D, d, true);
+  });
+  S.extra.append(h('details', { class: 'custom' }, h('summary', null, 'Escribir mi propia división'), form));
+
+  function gen(){ return genDivLevel(S.level, prev); }
+
+  S.render = (focus) => { const g = gen(); S.build(g.D, g.d, focus); };
+
+  S.build = (D, d, focus) => {
+    prev = `${D}÷${d}`;
+    const R = divSteps(D, d), s = String(D), n = s.length;
+    S.ex = { D, d, R }; S.done = false;
+    S.say(R.k === 2 ? `La primera cifra es menor que ${d}: toma dos cifras para empezar.` : 'Empieza dividiendo la primera cifra.');
+
+    const g = h('div', { class: 'grid', role: 'group', 'aria-label': `División ${D} entre ${d}` });
+    g.style.gridTemplateColumns = `repeat(${n}, var(--cell)) auto`;
+    for (let i = 0; i < n; i++){
+      const pn = posName(n, i);
+      g.append(place(h('div', { class: 'lbl ' + pn }, pn), i + 1, 1));
+      g.append(place(h('div', { class: 'num' }, s[i]), i + 1, 2));
+    }
+    /* Casita: divisor y cociente */
+    const qCells = [];
+    for (let i = 0; i < R.quotient.length; i++) qCells.push(digitInput('Cociente, cifra ' + (i + 1)));
+    const dvr = h('div', { class: 'dvr' },
+      h('div', { class: 'divisor' }, h('div', { class: 'num' }, d)),
+      h('div', { class: 'qrow', style: '--qn:' + qCells.length }, qCells, h('span', { class: 'note' }, '← cociente')));
+    dvr.style.gridColumn = String(n + 1); dvr.style.gridRow = '2 / span 2';
+    g.append(dvr);
+
+    S.rows = []; S.order = [];
+    const addRow = (str, endIdx, row, label) => {
+      const cells = [];
+      const startCol = endIdx - str.length + 2;
+      for (let j = 0; j < str.length; j++){
+        const c = digitInput(label + ', cifra ' + (j + 1));
+        cells.push(c); g.append(place(c, startCol + j, row));
+      }
+      S.rows.push({ cells, exp: str });
+      S.order.push(...cells);
+      return { cells, startCol };
+    };
+    let r = 3;
+    R.steps.forEach((st, i) => {
+      if (i > 0) addRow(st.partial, st.end, r++, 'Paso ' + (i + 1) + ', resta y bajada');
+      S.order.push(qCells[i]);
+      const p = addRow(st.prod, st.end, r, 'Paso ' + (i + 1) + ', producto');
+      const ul = h('div', { class: 'uline' });
+      ul.style.gridColumn = `${p.startCol} / span ${st.prod.length}`; ul.style.gridRow = String(r);
+      g.append(ul);
+      r++;
+    });
+    addRow(R.residuo, n - 1, r, 'Residuo');
+    g.append(place(h('div', { class: 'note' }, '← residuo'), n + 1, r));
+    S.rows.push({ cells: qCells, exp: R.quotient });
+
+    S.rows.forEach(rw => {
+      const st = gradeRow(rw.cells, rw.exp).start;
+      rw.cells.forEach((c, j) => { c._req = j >= st; c._ok = false; });
+    });
+    S.zone.replaceChildren(g);
+    if (focus) S.order[0].focus();
+  };
+
+  S.review = () => {
+    if (S.done){ S.say('¡Ya está resuelta! Toca «Nueva división» para seguir.', 'warn'); return; }
+    const { D, d, R } = S.ex;
+    let missing = false, ok = true;
+    S.rows.forEach(rw => { const g = gradeRow(rw.cells, rw.exp); if (g.missing) missing = true; if (!g.ok) ok = false; });
+    if (missing){ S.say('Te faltan casillas por llenar. ¡Complétalas!', 'warn'); focusFirstMissing(S); return; }
+    S.rows.forEach(rw => rw.cells.forEach(c => { clearMark(c); c.classList.add(c._ok ? 'ok' : 'bad'); }));
+    const C = +R.quotient, Rr = +R.residuo;
+    if (ok){
+      S.done = true;
+      S.say(`¡Muy bien! Cociente ${C}, residuo ${Rr}. Comprobación: ${d} × ${C} + ${Rr} = ${D}`, 'ok');
+      S.log(`${D} ÷ ${d} = ${C}, residuo ${Rr}`, 'ok');
+    } else {
+      S.say('Hay casillas en rojo. Revísalas y vuelve a intentarlo.', 'bad');
+      S.log(`${D} ÷ ${d}`, 'bad');
+    }
+  };
+
+  S.solve = () => {
+    if (S.done) return;
+    const { D, d, R } = S.ex;
+    S.rows.forEach(rw => {
+      gradeRow(rw.cells, rw.exp);
+      rw.cells.forEach((c, j) => {
+        if (c._ok && c.value !== '') return;
+        c.value = rw.exp[j]; clearMark(c); c.classList.add('sol');
+      });
+    });
+    S.done = true;
+    S.say(`Así se resuelve: ${D} ÷ ${d} = ${+R.quotient}, residuo ${+R.residuo}. Mira las casillas moradas.`, 'sol');
+    S.log(`${D} ÷ ${d} = ${+R.quotient}, residuo ${+R.residuo}`, 'sol');
+  };
+
+  S.render(false);
+})();
+
+/* =========================================================
+   IMPRESIÓN EN HOJA A4
+   ========================================================= */
+const PAGE_W = 190, PAGE_H = 277, HEAD_H = 20, GAP = 3;   /* mm, con márgenes de 10 mm */
+
+/* Cuadrícula estática con tamaño de casilla --c (en mm). */
+function pGrid(cols, rows){
+  const g = h('div', { class: 'pg' });
+  g.style.gridTemplateColumns = cols;
+  g.style.gridTemplateRows = rows;
+  return g;
+}
+const pAt = (el, col, row) => { el.style.gridColumn = String(col); el.style.gridRow = String(row); return el; };
+const pBox = (txt, cls) => h('div', { class: 'pb' + (cls ? ' ' + cls : '') }, txt || '');
+
+function printAddSub(ex, isSum, ans){
+  const n = ex.n, sym = isSum ? '+' : MINUS;
+  const g = pGrid(`repeat(${n + 1}, var(--c))`,
+    'calc(var(--c)*.5) calc(var(--c)*.75) var(--c) var(--c) calc(var(--c)*.3) var(--c)');
+  const aS = String(ex.a).padStart(n, ' '), bS = String(ex.b).padStart(n, ' ');
+  const res = String(ex.r).padStart(n, ' ');
+  const ay = ans ? ayudas(ex, isSum) : [];
+  for (let i = 0; i < n; i++){
+    const pn = posName(n, i);
+    g.append(pAt(h('div', { class: 'pl ' + pn }, pn), i + 2, 1));
+    if (isSum ? i < n - 1 : true) g.append(pAt(pBox(ans ? ay[i] : '', 'ph'), i + 2, 2));
+    g.append(pAt(h('div', { class: 'pt' }, aS[i].trim()), i + 2, 3));
+    g.append(pAt(h('div', { class: 'pt' }, bS[i].trim()), i + 2, 4));
+    g.append(pAt(pBox(ans ? res[i].trim() : ''), i + 2, 6));
+  }
+  g.append(pAt(h('div', { class: 'pt' }, sym), 1, 4));
+  const bar = h('div', { class: 'pbar' }); bar.style.gridColumn = `1 / span ${n + 1}`; bar.style.gridRow = '5';
+  g.append(bar);
+  return g;
+}
+const dimAddSub = ex => ({ w: ex.n + 1, h: 4.55 });
+
+function printDiv(ex, ans){
+  const { D, d } = ex, R = divSteps(D, d), s = String(D), n = s.length, q = R.quotient.length;
+  const nRows = 1 + (2 * R.steps.length - 1) + 1;
+  const g = pGrid(`repeat(${n + q}, var(--c))`, `calc(var(--c)*.5) repeat(${nRows}, var(--c))`);
+  for (let i = 0; i < n; i++){
+    const pn = posName(n, i);
+    g.append(pAt(h('div', { class: 'pl ' + pn }, pn), i + 1, 1));
+    g.append(pAt(h('div', { class: 'pt' }, s[i]), i + 1, 2));
+  }
+  const vl = h('div', { class: 'pvl' }); vl.style.gridColumn = String(n + 1); vl.style.gridRow = '2 / span 2';
+  const hl = h('div', { class: 'phl' }); hl.style.gridColumn = `${n + 1} / span ${q}`; hl.style.gridRow = '2';
+  g.append(vl, hl, pAt(h('div', { class: 'pt' }, d), n + 1, 2));
+  for (let i = 0; i < q; i++) g.append(pAt(pBox(ans ? R.quotient[i] : ''), n + 1 + i, 3));
+  const row = (str, end, r, underline) => {
+    const start = end - str.length + 2;
+    for (let j = 0; j < str.length; j++) g.append(pAt(pBox(ans ? str[j] : ''), start + j, r));
+    if (underline){ const u = h('div', { class: 'pul' }); u.style.gridColumn = `${start} / span ${str.length}`; u.style.gridRow = String(r); g.append(u); }
+  };
+  let r = 3;
+  R.steps.forEach((st, i) => {
+    if (i > 0) row(st.partial, st.end, r++, false);
+    row(st.prod, st.end, r++, true);
+  });
+  row(R.residuo, n - 1, r, false);
+  return g;
+}
+const dimDiv = ex => { const R = divSteps(ex.D, ex.d); return { w: String(ex.D).length + R.quotient.length + 0.3, h: 0.5 + 2 * R.steps.length + 1.2 }; };
+
+function printWheel(ex, ans){
+  const { N, nums } = ex, ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('class', 'pwheel');
+  const add = (tag, attrs, text) => {
+    const e = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, String(v));
+    if (text != null) e.textContent = text;
+    svg.append(e); return e;
+  };
+  const R1 = 25, R2 = 41;
+  nums.forEach((m, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, c = Math.cos(a), sn = Math.sin(a);
+    add('line', { x1: 50, y1: 50, x2: 50 + (R2 - 7.5) * c, y2: 50 + (R2 - 7.5) * sn, stroke: '#999', 'stroke-width': .4 });
+  });
+  add('circle', { cx: 50, cy: 50, r: R1, fill: 'none', stroke: '#bbb', 'stroke-width': .4, 'stroke-dasharray': '1.5 1.5' });
+  add('circle', { cx: 50, cy: 50, r: 11, fill: '#fff', stroke: '#000', 'stroke-width': .8 });
+  add('text', { x: 50, y: 50, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 10, 'font-weight': 900 }, '×' + N);
+  nums.forEach((m, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 5, c = Math.cos(a), sn = Math.sin(a);
+    const x1 = 50 + R1 * c, y1 = 50 + R1 * sn, x2 = 50 + R2 * c, y2 = 50 + R2 * sn;
+    add('circle', { cx: x1, cy: y1, r: 5.2, fill: '#fff', stroke: '#555', 'stroke-width': .5 });
+    add('text', { x: x1, y: y1, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 5.4, 'font-weight': 800 }, m);
+    add('circle', { cx: x2, cy: y2, r: 7.5, fill: '#fff', stroke: '#000', 'stroke-width': .6 });
+    if (ans) add('text', { x: x2, y: y2, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 6, 'font-weight': 800, fill: '#555' }, m * N);
+  });
+  return svg;
+}
+
+function buildSheet(cfg, exs, ans, k, total, levelLabel, levelDesc){
+  const title = `${cfg.title} · ${levelLabel}`;
+  const pageTxt = total > 1 ? ` · Hoja ${k + 1} de ${total}` : '';
+  const head = ans
+    ? h('div', { class: 'sheet-head' }, h('h2', null, 'Respuestas — ' + title), h('span', null, pageTxt.replace(' · ', '')))
+    : h('div', { class: 'sheet-head' },
+        h('div', null, h('h2', null, title), h('div', { class: 'sub' }, (levelDesc ? levelDesc + ' ' : '') + cfg.hint + pageTxt)),
+        h('div', { class: 'who' }, h('span', null, 'Nombre: ______________________'), h('span', null, 'Fecha: ____________')));
+  /* Elegir columnas para que la casilla sea lo más grande posible. */
+  const dims = exs.map(cfg.dims);
+  const W = Math.max(...dims.map(x => x.w)), H = Math.max(...dims.map(x => x.h));
+  let best = { cols: 1, c: 0 };
+  for (let cols = 1; cols <= Math.min(exs.length, 5); cols++){
+    const rows = Math.ceil(exs.length / cols);
+    const cw = (PAGE_W - (cols - 1) * GAP) / cols, ch = (PAGE_H - HEAD_H - (rows - 1) * GAP) / rows;
+    const c = Math.min((cw - 6) / W, (ch - 8) / H);
+    if (c > best.c) best = { cols, c };
+  }
+  const c = Math.min(best.c, cfg.maxC);
+  const rows = Math.ceil(exs.length / best.cols);
+  const grid = h('div', { class: 'sheet-grid' });
+  grid.style.gridTemplateColumns = `repeat(${best.cols}, 1fr)`;
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  exs.forEach((ex, i) => {
+    const body = cfg.render(ex, ans);
+    if (body.tagName.toLowerCase() === 'svg'){ body.style.width = (c * 10) + 'mm'; body.style.height = (c * 10) + 'mm'; }
+    const cell = h('div', { class: 'pex', style: `--c:${c.toFixed(2)}mm` }, h('span', { class: 'pn' }, (i + 1) + ')'),
+      ex._lv ? h('span', { class: 'plv plv-' + ex._lv }, LV_NOMBRE[ex._lv]) : null, body);
+    grid.append(cell);
+  });
+  return h('section', { class: 'sheet' + (ans ? ' answers' : '') }, head, grid);
+}
+
+/* Reparte n ejercicios entre k niveles; los sobrantes van a los primeros (más fáciles). */
+function repartir(n, k = 3){
+  const base = Math.floor(n / k), r = n % k;
+  return Array.from({ length: k }, (_, i) => base + (i < r ? 1 : 0));
+}
+const LV_NOMBRE = { b: 'Básico', i: 'Intermedio', a: 'Avanzado' };
+const unirY = arr => arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + (/^[Ii]/.test(arr[arr.length - 1]) ? ' e ' : ' y ') + arr[arr.length - 1];
+
+function addPrintPanel(S, cfg){
+  const inCount = h('input', { type: 'number', min: '1', max: String(cfg.max), value: String(cfg.def), inputmode: 'numeric', 'aria-label': 'Ejercicios por hoja' });
+  const inPages = h('input', { type: 'number', min: '1', max: '10', value: '1', inputmode: 'numeric', class: 'small', 'aria-label': 'Número de hojas' });
+  const chk = h('input', { type: 'checkbox', checked: true });
+  const lvChecks = ['b', 'i', 'a'].map(lv => {
+    const c = h('input', { type: 'checkbox', checked: true, value: lv });
+    return { lv, c, label: h('label', { class: 'chk lvchk lvchk-' + lv }, c, ' ' + LV_NOMBRE[lv]) };
+  });
+  const elegidos = () => lvChecks.filter(x => x.c.checked).map(x => x.lv);
+  const btn = h('button', { class: 'btn primary', type: 'submit' }, '🖨 Imprimir');
+  const info = h('p', { class: 'phint' });
+  const upd = () => {
+    const c = Math.max(0, Math.round(+inCount.value) || 0), sel = elegidos();
+    info.textContent = sel.length
+      ? `Cada hoja trae ${repartir(c, sel.length).map((x, i) => x + ' ' + LV_NOMBRE[sel[i]].toLowerCase() + (x === 1 ? '' : 's')).join(', ')}. Máximo ${cfg.max} por hoja.`
+      : `Sin casillas marcadas: se usa el nivel elegido arriba (${S.levelLabel}). Máximo ${cfg.max} por hoja.`;
+  };
+  const form = h('form', { class: 'pform' },
+    h('fieldset', { class: 'lvset' }, h('legend', null, 'Niveles en la hoja'), lvChecks.map(x => x.label)),
+    h('label', null, 'Ejercicios por hoja ', inCount),
+    h('label', null, 'Hojas ', inPages),
+    h('label', { class: 'chk' }, chk, ' Hoja de respuestas'),
+    btn);
+  const det = h('details', { class: 'custom printbox' }, h('summary', null, '🖨 Imprimir hoja A4'), form, info);
+  det.addEventListener('toggle', upd);
+  S.chips.addEventListener('click', upd);
+  lvChecks.forEach(x => x.c.addEventListener('change', upd));
+  inCount.addEventListener('input', upd);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const count = Math.round(+inCount.value), pages = Math.round(+inPages.value);
+    if (!(count >= 1 && count <= cfg.max)){ S.say(`Escribe de 1 a ${cfg.max} ejercicios por hoja.`, 'warn'); inCount.focus(); return; }
+    if (!(pages >= 1 && pages <= 10)){ S.say('Escribe de 1 a 10 hojas.', 'warn'); inPages.focus(); return; }
+    const sel = elegidos(), varios = sel.length > 1;
+    if (count < sel.length){ S.say(`Con ${sel.length} niveles se necesitan al menos ${sel.length} ejercicios por hoja.`, 'warn'); inCount.focus(); return; }
+    /* Plan de niveles por hoja, del más fácil al más difícil. */
+    const plan = sel.length
+      ? repartir(count, sel.length).flatMap((x, i) => Array(x).fill(sel[i]))
+      : Array(count).fill(S.level);
+    const used = new Set(), sheets = [];
+    for (let p = 0; p < pages; p++){
+      const exs = [];
+      plan.forEach(lv => {
+        let ex, tries = 0;
+        do { ex = cfg.gen(lv); tries++; } while (used.has(cfg.key(ex)) && tries < 80);
+        used.add(cfg.key(ex));
+        if (varios) ex._lv = lv;
+        exs.push(ex);
+      });
+      sheets.push(exs);
+    }
+    const nombres = sel.map(lv => LV_NOMBRE[lv]);
+    const label = sel.length ? unirY(nombres) : S.levelLabel;
+    const desc = varios ? `Incluye ejercicios de ${sel.length} niveles (mira la etiqueta de color).`
+      : sel.length ? (({ suma: NIVELES_SUMA, resta: NIVELES_RESTA, div: NIVELES_DIV, rueda: NIVELES_RUEDA }[S.key] || []).find(x => x[0] === sel[0]) || [])[2] || ''
+      : S.levelDesc;
+    const area = document.getElementById('print-area');
+    area.replaceChildren();
+    sheets.forEach((exs, k) => area.append(buildSheet(cfg, exs, false, k, pages, label, desc)));
+    if (chk.checked) sheets.forEach((exs, k) => area.append(buildSheet(cfg, exs, true, k, pages, label, desc)));
+    S.say(`Hoja lista: ${count} ejercicio${count > 1 ? 's' : ''} por hoja, ${pages} hoja${pages > 1 ? 's' : ''}${chk.checked ? ' + respuestas' : ''}.`, 'ok');
+    window.print();
+  });
+  upd();
+  S.extra.append(det);
+}
+window.addEventListener('afterprint', () => { document.getElementById('print-area').replaceChildren(); });
+
+addPrintPanel(MOD.rueda, {
+  title: 'Rueda de multiplicar', hint: 'Escribe el resultado en cada círculo de afuera.', max: 12, def: 6, maxC: 13,
+  gen: lv => ({ N: tablaDe(lv), nums: shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) }),
+  key: ex => ex.N + ':' + ex.nums.join(','),
+  dims: () => ({ w: 10, h: 10 }),
+  render: printWheel
+});
+addPrintPanel(MOD.suma, {
+  title: 'Sumas', hint: 'Empieza por las unidades. Usa los cuadritos punteados para las llevadas.', max: 24, def: 12, maxC: 14,
+  gen: lv => genAddSubLevel('+', lv), key: ex => ex.a + '+' + ex.b,
+  dims: dimAddSub, render: (ex, ans) => printAddSub(ex, true, ans)
+});
+addPrintPanel(MOD.resta, {
+  title: 'Restas', hint: 'Empieza por las unidades. Usa los cuadritos punteados si necesitas prestar.', max: 24, def: 12, maxC: 14,
+  gen: lv => genAddSubLevel('-', lv), key: ex => ex.a + '-' + ex.b,
+  dims: dimAddSub, render: (ex, ans) => printAddSub(ex, false, ans)
+});
+addPrintPanel(MOD.div, {
+  title: 'Divisiones', hint: 'Resuelve con el método de la casita. Escribe el residuo al final.', max: 12, def: 6, maxC: 13,
+  gen: lv => genDivLevel(lv, ''), key: ex => ex.D + '÷' + ex.d,
+  dims: dimDiv, render: printDiv
+});
+
+/* =========================================================
+   MODO INCRUSTADO (Laberinto Educativo)
+   La app define window.__LAB_EMBED__ antes de cargar la página, manda
+   {lab:true, type:'cargar', op:'+'|'-'|'÷', a, b} o {lab:true, type:'solucion'}
+   y recibe {type:'listo'} y {type:'resultado', kind:'ok'|'bad'|'sol'}.
+   ========================================================= */
+if (window.__LAB_EMBED__){
+  document.documentElement.classList.add('embed');
+  const send = m => {
+    const s = JSON.stringify(m);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s);
+    else if (window.parent !== window) window.parent.postMessage(s, '*');
+  };
+  Object.values(MOD).forEach(S => {
+    S.extra.hidden = true; S.bSol.hidden = true; S.bNew.hidden = true;
+    S.log = (text, kind) => send({ type: 'resultado', kind, text });
+  });
+  const TAB = { '+': 1, '-': 2, '÷': 3 };
+  let cur = null;
+  window.labCmd = cmd => {
+    if (!cmd) return;
+    if (cmd.type === 'cargar' && TAB[cmd.op]){
+      selectTab(TAB[cmd.op]);
+      if (cmd.op === '÷'){ cur = MOD.div; cur.build(+cmd.a, +cmd.b, false); }
+      else {
+        cur = cmd.op === '+' ? MOD.suma : MOD.resta;
+        const a = +cmd.a, b = +cmd.b;
+        cur.forced = { a, b, n: String(a).length, r: cmd.op === '+' ? a + b : a - b };
+        cur.render(false);
+        cur.forced = null;
+      }
+    } else if (cmd.type === 'solucion' && cur){
+      cur.solve();
+    }
+  };
+  window.addEventListener('message', e => {
+    try {
+      const c = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+      if (c && c.lab) window.labCmd(c);
+    } catch (_){ /* mensajes ajenos */ }
+  });
+  send({ type: 'listo' });
+} else {
+  selectTab(0);
+}
+})();
+</script>
+</body>
+</html>
