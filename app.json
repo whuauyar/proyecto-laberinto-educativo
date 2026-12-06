@@ -31,6 +31,12 @@
     "scheme": "laberinto",
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9391af9a-d25c-416f-9913-13dccc0bb986"
+      }
+    },
+    "owner": "whuauyar"
   }
 }
