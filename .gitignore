@@ -1,0 +1,51 @@
+# Dependencias
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Builds nativos (prebuild / EAS)
+ios/
+android/
+*.apk
+*.aab
+*.ipa
+
+# Metro
+.metro-health-check*
+
+# Secretos y credenciales
+.env
+.env*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+google-services.json
+GoogleService-Info.plist
+credentials.json
+
+# Logs
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+*.log
+
+# Tests y TypeScript
+coverage/
+*.tsbuildinfo
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+
+# Editores
+.vscode/
+.idea/
