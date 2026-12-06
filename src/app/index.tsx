@@ -8,12 +8,14 @@ import { useProfile } from '@/state/profile';
 import { avatarName } from '@/ui/Avatar';
 import { AvatarPicker } from '@/ui/AvatarPicker';
 import { Companion } from '@/ui/companion/Companion';
+import { EstadoVoz, probarVoz } from '@/ui/companion/voice';
 import { C, OP_COLOR, OP_SYMBOL } from '@/ui/theme';
 
 export default function Inicio() {
   const { grade, setGrade, best, avatar, name, avatarAsked, setCompanion, skipCompanion, cuaderno, setCuaderno, sound, setSound } = useProfile();
   const worlds = visibleWorlds(grade);
   const [picker, setPicker] = useState(false);
+  const [voz, setVoz] = useState<EstadoVoz | 'probando' | null>(null);
   /* Espera a leer el perfil guardado para no mostrar la elección de compañero a quien ya eligió. */
   const [hydrated, setHydrated] = useState(() => useProfile.persist.hasHydrated());
   useEffect(() => useProfile.persist.onFinishHydration(() => setHydrated(true)), []);
@@ -112,5 +114,7 @@ const styles = StyleSheet.create({
   buddyCard: { backgroundColor: C.card, borderRadius: 18, borderWidth: 2, borderColor: C.line, padding: 10, marginTop: 6 },
   setting: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12 },
   settingText: { flex: 1, fontSize: 16, color: C.ink },
+  voiceBtn: { backgroundColor: C.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  voiceBtnText: { color: '#fff', fontSize: 18, fontWeight: '800' },
   note: { fontSize: 14, color: C.muted, textAlign: 'center', marginTop: 6 },
 });
