@@ -16,21 +16,21 @@ El riesgo principal no es técnico: si cada puerta exige resolver una operación
 
 **Edad objetivo: 6 a 11 años (1.º a 6.º de primaria), decidido por William.** \[Seguro\] El README de la referencia dice 6 a 10; se toma 6 a 11. Cada perfil guarda su grado y eso fija el nivel inicial: 1.º empieza en nivel 1, 2.º en nivel 2, 3.º en nivel 3, 4.º en nivel 4, y 5.º y 6.º en nivel 5. Con 6 y 7 años los mundos de multiplicación y división quedan ocultos por defecto; un adulto puede abrirlos en Ajustes.
 
-Este rango trae dos riesgos. \[Probable\] Un niño de 6 años casi no lee de corrido, así que las instrucciones tienen que apoyarse en iconos y audio, no en texto. \[Probable\] Para 6.º grado, el nivel 5 se queda corto: las plantillas de la referencia solo dividen entre una cifra y con dividendos de hasta 4 cifras, y ese es el techo de la app.
+Este rango trae dos riesgos. \[Probable\] Un niño de 6 años casi no lee de corrido, así que las instrucciones tienen que apoyarse en iconos y audio, no en texto. \[Probable\] Para 6.º grado el techo puede quedarse corto, porque la división sigue los rangos de la referencia: divisor de una cifra y dividendo de hasta 4 cifras. William decidió mantener esos rangos.
 
 ## Qué se reutiliza de PROYECTO_CALCULOS
 
 Se reutilizan la lógica de generación, el criterio pedagógico y, para las puertas cuaderno, las propias plantillas de index.html dentro de un WebView; el laberinto y los menús se hacen con componentes nativos.
 
-| Pieza de index.html                                                                                                      | Uso en el laberinto                                                     | Cambio necesario                                                                           |
-|--------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
-| genAddSubLevel + countCarries / countBorrows (niveles Básico, Intermedio, Avanzado por cantidad de llevadas o préstamos) | Generar sumas y restas de cada puerta                                   | Pasar a TypeScript puro y aceptar un generador aleatorio con semilla en vez de Math.random |
-| TABLAS = { b: \[2,3,5\], i: \[4,6\], a: \[7,8,9\] }                                                                      | Multiplicaciones por nivel                                              | Ninguno de fondo; añadir 2 cifras × 1 cifra en niveles altos                               |
-| divSteps (método de la casita)                                                                                           | Modo cuaderno de división                                               | Se conserva; con división exacta el residuo final siempre es 0                             |
-| genDivLevel                                                                                                              | Referencia de rangos                                                    | Reemplazar: hoy produce residuo, aquí la división debe ser exacta                          |
-| ayudas (casillas de llevada y préstamo que no se califican)                                                              | Pista tras el primer error y modo cuaderno                              | Ninguno                                                                                    |
-| Colores de feedback (verde correcto, rojo incorrecto, morado "Ver solución") y comprobación con la operación inversa     | Feedback en cada puerta                                                 | Ninguno                                                                                    |
-| "No repetir el ejercicio anterior" y "Tus intentos de hoy"                                                               | No repetir operaciones dentro del mismo laberinto; historial por perfil | Persistir en el dispositivo (hoy se pierde al recargar)                                    |
+| Pieza de index.html                                                                                                      | Uso en el laberinto                                                     | Cambio necesario                                                                                 |
+|--------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|
+| genAddSubLevel + countCarries / countBorrows (niveles Básico, Intermedio, Avanzado por cantidad de llevadas o préstamos) | Generar sumas y restas de cada puerta                                   | Pasar a TypeScript puro y aceptar un generador aleatorio con semilla en vez de Math.random       |
+| TABLAS = { b: \[2,3,5\], i: \[4,6\], a: \[7,8,9\] }                                                                      | Multiplicaciones por nivel                                              | Ninguno de fondo; añadir 2 cifras × 1 cifra en niveles altos                                     |
+| divSteps (método de la casita)                                                                                           | Modo cuaderno de división                                               | Se conserva; con división exacta el residuo final siempre es 0                                   |
+| genDivLevel                                                                                                              | Divisiones de las puertas cuaderno                                      | Se conservan sus rangos y filtros por nivel; solo cambia la generación para que el residuo sea 0 |
+| ayudas (casillas de llevada y préstamo que no se califican)                                                              | Pista tras el primer error y modo cuaderno                              | Ninguno                                                                                          |
+| Colores de feedback (verde correcto, rojo incorrecto, morado "Ver solución") y comprobación con la operación inversa     | Feedback en cada puerta                                                 | Ninguno                                                                                          |
+| "No repetir el ejercicio anterior" y "Tus intentos de hoy"                                                               | No repetir operaciones dentro del mismo laberinto; historial por perfil | Persistir en el dispositivo (hoy se pierde al recargar)                                          |
 
 \[Seguro\] Hay una inconsistencia en la referencia: el prompt habla de niveles Decenas, Centenas, Millares y Variadas, pero el código implementa Básico, Intermedio y Avanzado. Este diseño toma lo que hace el código.
 
@@ -72,13 +72,13 @@ Una puerta muestra su tipo de operación antes de que el niño llegue y, al toca
 
 Hay 5 niveles de dificultad; los niveles 2 a 4 copian los niveles Básico, Intermedio y Avanzado de PROYECTO_CALCULOS, y se añaden un nivel 1 de iniciación y un nivel 5 mixto. \[Suponiendo\] Los rangos de los niveles 1 y 5 son propuesta mía y conviene validarlos con un docente.
 
-| Nivel        | Suma                                             | Resta                                                        | Multiplicación                        | División exacta                                                | Laberinto | Puertas obligatorias |
-|--------------|--------------------------------------------------|--------------------------------------------------------------|---------------------------------------|----------------------------------------------------------------|-----------|----------------------|
-| 1 Iniciación | 1 cifra + 1 cifra (resultado ≤ 18)               | Minuendo ≤ 18, resultado ≥ 0                                 | Tablas del 2 y 5, factor 1–10         | ÷ 2 y ÷ 5, cociente 1–10                                       | 5×5       | 3                    |
-| 2 Básico     | 2 cifras sin llevada                             | 2 cifras sin préstamo                                        | Tablas del 2, 3 y 5                   | ÷ 2, 3, 5, cociente 2–10                                       | 7×7       | 4                    |
-| 3 Intermedio | 2 o 3 cifras con una llevada                     | 2 o 3 cifras con un préstamo                                 | Tablas del 4 y 6 (más las anteriores) | ÷ 4 y 6, cociente 2–10                                         | 9×9       | 5                    |
-| 4 Avanzado   | 3 o 4 cifras, 2 o más llevadas (puerta cuaderno) | 3 o 4 cifras, 2 o más préstamos, con ceros (puerta cuaderno) | Tablas del 7, 8 y 9                   | ÷ 7, 8, 9, cociente 2–10                                       | 11×11     | 6                    |
-| 5 Mixto      | Mezcla de 2 a 4                                  | Mezcla de 2 a 4                                              | 2 cifras × 1 cifra (12–49 × 2–9)      | Divisor 2–9, cociente 11–99 (dividendo ≤ 891, puerta cuaderno) | 13×13     | 7                    |
+| Nivel        | Suma                                             | Resta                                                        | Multiplicación                        | División exacta, puerta rápida | División exacta, puerta cuaderno                                                              | Laberinto | Puertas obligatorias |
+|--------------|--------------------------------------------------|--------------------------------------------------------------|---------------------------------------|--------------------------------|-----------------------------------------------------------------------------------------------|-----------|----------------------|
+| 1 Iniciación | 1 cifra + 1 cifra (resultado ≤ 18)               | Minuendo ≤ 18, resultado ≥ 0                                 | Tablas del 2 y 5, factor 1–10         | ÷ 2 y ÷ 5, cociente 1–10       | Sin puerta cuaderno                                                                           | 5×5       | 3                    |
+| 2 Básico     | 2 cifras sin llevada                             | 2 cifras sin préstamo                                        | Tablas del 2, 3 y 5                   | ÷ 2, 3, 5, cociente 2–10       | Dividendo de 2 cifras, divisor 2 a 5, la primera cifra alcanza                                | 7×7       | 4                    |
+| 3 Intermedio | 2 o 3 cifras con una llevada                     | 2 o 3 cifras con un préstamo                                 | Tablas del 4 y 6 (más las anteriores) | ÷ 4 y 6, cociente 2–10         | Dividendo de 3 cifras, divisor 2 a 9, a veces se toman dos cifras, cociente de 2 cifras o más | 9×9       | 5                    |
+| 4 Avanzado   | 3 o 4 cifras, 2 o más llevadas (puerta cuaderno) | 3 o 4 cifras, 2 o más préstamos, con ceros (puerta cuaderno) | Tablas del 7, 8 y 9                   | ÷ 7, 8, 9, cociente 2–10       | Dividendo de 4 cifras, divisor 3 a 9, con ceros en el cociente                                | 11×11     | 6                    |
+| 5 Mixto      | Mezcla de 2 a 4                                  | Mezcla de 2 a 4                                              | 2 cifras × 1 cifra (12–49 × 2–9)      | Mezcla de 2 a 4                | Mezcla de los niveles 2 a 4                                                                   | 13×13     | 7                    |
 
 Las puertas rápidas usan siempre operaciones que se pueden hacer de cabeza; en el nivel 4 eso significa sumas y restas de 2 cifras con llevada o préstamo. Las operaciones largas de cada nivel van a las puertas cuaderno.
 
@@ -88,7 +88,7 @@ Las puertas rápidas usan siempre operaciones que se pueden hacer de cabeza; en 
 
 D = d \times q, \quad d \in \[d\_{min}, d\_{max}\], \quad q \in \[q\_{min}, q\_{max}\]
 
-Reglas adicionales: nunca divisor 1 ni cociente 1 desde el nivel 2, no repetir la última división (como hace la referencia) y, en puertas cuaderno, cociente de al menos 2 cifras. divSteps de la referencia sigue sirviendo para dibujar la casita; su residuo final será siempre 0.
+**Divisores según la complejidad de la referencia, decidido por William.** Las puertas cuaderno usan los mismos rangos de divisor y de dividendo que genDivLevel en PROYECTO_CALCULOS (Básico, Intermedio, Avanzado), con un solo cambio: el residuo es siempre 0. Para eso se elige el divisor dentro del rango del nivel y luego un cociente que deje el dividendo con la cantidad de cifras del nivel. Después se aplican los mismos filtros de la referencia con divSteps: en Básico la primera cifra alcanza, en Intermedio no hay ceros en el cociente y en Avanzado sí los hay. Nunca hay divisor 1, no se repite la última división y la casita termina siempre con residuo 0.
 
 ### Reglas que se heredan sin cambios
 
@@ -211,7 +211,7 @@ El prototipo debe probarse en un Android de gama baja. Si el WebView no funciona
 
 ## Preguntas abiertas para William
 
-Las tres primeras ya están respondidas; el resto se puede decidir durante el desarrollo.
+Las cuatro primeras ya están respondidas; el resto se puede decidir durante el desarrollo.
 
 - [x] ¿Qué edad o grado exacto?
 
@@ -225,7 +225,9 @@ Sí, resueltas en las plantillas existentes de PROYECTO_CALCULOS.
 
 Leve: se pierden estrellas, sin vidas.
 
-- [ ] ¿Las puertas cuaderno de división pueden tener divisor de 2 cifras para 6.º grado? Las plantillas actuales no lo permiten.
+- [x] ¿Qué divisores se usan?
+
+Los de la referencia por complejidad (2 a 5, 2 a 9, 3 a 9), con división exacta.
 
 - [ ] ¿Uso en casa o en aula? Si un docente lo usa con 30 alumnos, hacen falta cuentas y sincronización, y eso significa backend.
 
