@@ -3,7 +3,8 @@
  */
 import { buildLevelMaze, Dir, Maze, neighbor, openCount } from '../maze/maze';
 import { generateOp, tieneCuaderno } from '../ops/generate';
-import { DoorKind, Level, OpKind, Operation, opKey } from '../ops/types';
+import { Fraction, sameValue } from '../ops/fractions';
+import { DoorKind, isFraction, Level, OpKind, Operation, opKey } from '../ops/types';
 import { MAZE_BY_LEVEL, starsFor } from '../progress/levels';
 import { mixSeed, mulberry32, pick } from '../rng';
 
@@ -21,7 +22,7 @@ export interface Door {
 
 export interface Failure {
   op: Operation;
-  answer: number | null;
+  answer: number | string | null;
 }
 
 export interface GameState {
@@ -40,8 +41,13 @@ export interface GameState {
   draws: number;
 }
 
-export function createGame(opts: { seed: number; level: Level; ops: OpKind[] }): GameState {
+/**
+ * cuaderno: true (por defecto) → todas las puertas de + − ÷ desde el nivel 2 usan la plantilla del cuaderno.
+ * false → solo la última puerta es cuaderno y el resto son rápidas (ritmo más ágil).
+ */
+export function createGame(opts: { seed: number; level: Level; ops: OpKind[]; cuaderno?: boolean }): GameState {
   const { seed, level, ops } = opts;
+  const todasCuaderno = opts.cuaderno ?? true;
   const { size, doors: doorCount } = MAZE_BY_LEVEL[level];
   const { maze, path, doorCells } = buildLevelMaze(size, doorCount, seed);
   const rng = mulberry32(mixSeed(seed, 0));
@@ -51,7 +57,10 @@ export function createGame(opts: { seed: number; level: Level; ops: OpKind[] }):
     /* Mundos 1–4: una operación. Mundo 5: se mezclan; la puerta cuaderno solo puede ser + − ÷. */
     let op = ops.length === 1 ? ops[0] : ops[i % ops.length];
     const cuadernoOps = ops.filter((o) => tieneCuaderno(o, level));
-    const kind: DoorKind = last && cuadernoOps.length > 0 ? 'cuaderno' : 'rapida';
+    let kind: DoorKind;
+    if (isFraction(op)) kind = 'fraccion';
+    else if (todasCuaderno && tieneCuaderno(op, level)) kind = 'cuaderno';
+    else kind = last && cuadernoOps.length > 0 ? 'cuaderno' : 'rapida';
     if (kind === 'cuaderno' && !tieneCuaderno(op, level)) op = pick(rng, cuadernoOps);
     const operation = generateOp(rng, op, level, kind, used);
     used.add(opKey(operation));
@@ -125,7 +134,7 @@ export type AnswerOutcome =
  * Registra una respuesta en una puerta.
  * 1.er error: pista, misma operación. 2.º error: se muestra la solución y la puerta cambia de operación.
  */
-export function answer(s: GameState, doorId: number, correct: boolean, value: number | null = null): { state: GameState; outcome: AnswerOutcome } {
+export function answer(s: GameState, doorId: number, correct: boolean, value: number | string | null = null): { state: GameState; outcome: AnswerOutcome } {
   const door = s.doors.find((d) => d.id === doorId);
   if (!door || door.open) throw new Error('Puerta no válida');
   const setDoor = (patch: Partial<Door>) => s.doors.map((d) => (d.id === doorId ? { ...d, ...patch } : d));
@@ -154,6 +163,13 @@ export function answer(s: GameState, doorId: number, correct: boolean, value: nu
 export const answerValue = (s: GameState, doorId: number, value: number) => {
   const door = s.doors.find((d) => d.id === doorId);
   return answer(s, doorId, !!door && door.op.result === value, value);
+};
+
+/** Fracciones: vale cualquier fracción equivalente al resultado (2/4 = 1/2). */
+export const answerFraction = (s: GameState, doorId: number, f: Fraction) => {
+  const door = s.doors.find((d) => d.id === doorId);
+  const ok = !!door?.op.frac && sameValue(door.op.frac.r, f);
+  return answer(s, doorId, ok, `${f.n}/${f.d}`);
 };
 
 export const openedCount = (s: GameState) => s.doors.filter((d) => d.open).length;

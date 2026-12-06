@@ -1,3 +1,4 @@
+import { genFracHeterogenea, genFracHomogenea, sameValue } from '../ops/fractions';
 import { countBorrows, countCarries, genAddSubLevel } from '../ops/addSub';
 import { generateOp } from '../ops/generate';
 import { checkFor, hintFor } from '../ops/hints';
@@ -114,6 +115,37 @@ describe('rangos por nivel', () => {
         expect(hintFor(o)).not.toMatch(new RegExp(`= ${o.result}\\b`));
         expect(checkFor(o)).toContain(String(o.a));
       }
+    }
+  });
+});
+
+
+describe('fracciones', () => {
+  const rng = mulberry32(77);
+  test.each(['b', 'i', 'a'] as const)('homogéneas %s: mismo denominador, resultado positivo y correcto', (lv) => {
+    for (let i = 0; i < 300; i++) {
+      const f = genFracHomogenea(rng, lv);
+      expect(f.x.d).toBe(f.y.d);
+      expect(f.r.n).toBeGreaterThan(0);
+      expect(sameValue(f.r, { n: f.sign === '+' ? f.x.n + f.y.n : f.x.n - f.y.n, d: f.x.d })).toBe(true);
+      if (lv === 'b') expect(f.r.n).toBeLessThan(f.r.d);
+    }
+  });
+  test.each(['b', 'i', 'a'] as const)('heterogéneas %s: distinto denominador, resultado positivo y correcto', (lv) => {
+    for (let i = 0; i < 300; i++) {
+      const f = genFracHeterogenea(rng, lv);
+      expect(f.x.d).not.toBe(f.y.d);
+      expect(f.r.n).toBeGreaterThan(0);
+      const v = f.x.n / f.x.d + (f.sign === '+' ? 1 : -1) * (f.y.n / f.y.d);
+      expect(Math.abs(v - f.r.n / f.r.d)).toBeLessThan(1e-9);
+      if (lv === 'b') expect(f.r.n).toBeLessThan(f.r.d);
+    }
+  });
+  test('la pista de fracciones no dice el resultado', () => {
+    for (let i = 0; i < 100; i++) {
+      const f = genFracHeterogenea(rng, 'i');
+      const h = hintFor({ op: 'fe', a: f.x.n, b: f.y.n, result: f.r.n / f.r.d, frac: f });
+      expect(h).not.toContain(`${f.r.n}/${f.r.d}`);
     }
   });
 });

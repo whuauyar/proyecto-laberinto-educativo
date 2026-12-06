@@ -1,20 +1,33 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GRADES, hidesMulDiv, levelForWorld, visibleWorlds } from '@/core/progress/levels';
+import { GRADES, hidesMulDiv, levelForWorld, visibleWorlds, worldOps } from '@/core/progress/levels';
 import { T } from '@/i18n/es-PE';
 import { useProfile } from '@/state/profile';
+import { avatarName } from '@/ui/Avatar';
+import { AvatarPicker } from '@/ui/AvatarPicker';
+import { Companion } from '@/ui/companion/Companion';
 import { C, OP_COLOR, OP_SYMBOL } from '@/ui/theme';
 
 export default function Inicio() {
-  const { grade, setGrade, best } = useProfile();
+  const { grade, setGrade, best, avatar, name, avatarAsked, setCompanion, skipCompanion, cuaderno, setCuaderno, sound, setSound } = useProfile();
   const worlds = visibleWorlds(grade);
+  const [picker, setPicker] = useState(false);
+  /* Espera a leer el perfil guardado para no mostrar la elección de compañero a quien ya eligió. */
+  const [hydrated, setHydrated] = useState(() => useProfile.persist.hasHydrated());
+  useEffect(() => useProfile.persist.onFinishHydration(() => setHydrated(true)), []);
+  const showPicker = picker || (hydrated && !avatarAsked);
+  const saludo = name ? `¡Hola, ${name}! Soy ${avatarName(avatar)}. Toca aquí para cambiarme.` : `¡Hola! Soy ${avatarName(avatar)}. Toca aquí para elegir compañero.`;
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.wrap}>
         <Text style={styles.title}>{T.appName}</Text>
         <Text style={styles.sub}>{T.inicio.subtitulo}</Text>
+        <Pressable onPress={() => setPicker(true)} style={styles.buddyCard} accessibilityLabel="Cambiar compañero">
+          <Companion avatar={avatar} text={saludo} dance="none" size={64} />
+        </Pressable>
 
         <Text style={styles.section}>{T.inicio.grado}</Text>
         <View style={styles.grades}>
@@ -27,7 +40,8 @@ export default function Inicio() {
 
         <Text style={styles.section}>{T.inicio.mundos}</Text>
         {worlds.map((w) => {
-          const color = w.id === 5 ? '#3a3f55' : OP_COLOR[w.ops[0]];
+          const ops = worldOps(w, grade);
+          const color = w.id === 5 ? '#3a3f55' : OP_COLOR[ops[0]];
           const stars = best[w.id] ?? 0;
           return (
             <Pressable
@@ -36,7 +50,7 @@ export default function Inicio() {
               style={({ pressed }) => [styles.world, { borderColor: color }, pressed && { opacity: 0.7 }]}
             >
               <View style={[styles.badge, { backgroundColor: color }]}>
-                <Text style={styles.badgeText}>{w.ops.map((o) => OP_SYMBOL[o]).join('')}</Text>
+                <Text style={styles.badgeText}>{w.id === 6 ? '½' : ops.map((o) => OP_SYMBOL[o]).join('')}</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.worldName}>{T.mundos[w.id]}</Text>
@@ -50,7 +64,31 @@ export default function Inicio() {
           );
         })}
         {hidesMulDiv(grade) && <Text style={styles.note}>{T.inicio.ocultas}</Text>}
+
+        <Text style={styles.section}>Ajustes</Text>
+        <View style={styles.setting}>
+          <Text style={styles.settingText}>Todas las puertas de + − ÷ en formato cuaderno</Text>
+          <Switch value={cuaderno} onValueChange={setCuaderno} />
+        </View>
+        <View style={styles.setting}>
+          <Text style={styles.settingText}>Voz y música del compañero</Text>
+          <Switch value={sound} onValueChange={setSound} />
+        </View>
       </ScrollView>
+      <AvatarPicker
+        key={showPicker ? 'open' : 'closed'}
+        visible={showPicker}
+        avatar={avatar}
+        name={name}
+        onSave={(a, n) => {
+          setCompanion(a, n);
+          setPicker(false);
+        }}
+        onSkip={() => {
+          skipCompanion();
+          setPicker(false);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -71,5 +109,8 @@ const styles = StyleSheet.create({
   worldName: { fontSize: 19, fontWeight: '800', color: C.ink },
   worldInfo: { fontSize: 15, color: C.muted, marginTop: 2 },
   play: { fontSize: 28, fontWeight: '900' },
+  buddyCard: { backgroundColor: C.card, borderRadius: 18, borderWidth: 2, borderColor: C.line, padding: 10, marginTop: 6 },
+  setting: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12 },
+  settingText: { flex: 1, fontSize: 16, color: C.ink },
   note: { fontSize: 14, color: C.muted, textAlign: 'center', marginTop: 6 },
 });

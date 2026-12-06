@@ -9,7 +9,7 @@ export const T = {
     jugar: 'Jugar',
     nivel: (n: number) => `Nivel ${n}`,
     mejor: 'Mejor',
-    ocultas: 'La multiplicación y la división se abren desde 3.er grado.',
+    ocultas: 'La multiplicación, la división y las fracciones se abren desde 3.er grado.',
   },
   mundos: {
     1: 'Bosque de las sumas',
@@ -17,6 +17,7 @@ export const T = {
     3: 'Castillo de las tablas',
     4: 'Torre de las divisiones',
     5: 'Laberinto final',
+    6: 'Río de las fracciones',
   } as Record<number, string>,
   juego: {
     puertas: (a: number, n: number) => `Puertas ${a}/${n}`,
@@ -27,6 +28,13 @@ export const T = {
   puerta: {
     rapida: 'Puerta',
     cuaderno: 'Puerta cuaderno',
+    fraccion: (op: string) => (op === 'fh' ? 'Fracciones homogéneas' : 'Fracciones heterogéneas'),
+    ref: { b: 'Básico', i: 'Intermedio', a: 'Avanzado' } as Record<string, string>,
+    fracInstr: 'Escribe el numerador arriba y el denominador abajo. Toca una casilla para elegirla.',
+    fracSolucion: (r: string) => `La respuesta era ${r}. Ahora resuelve esta otra.`,
+    fracEquivale: (r: string) => `También vale ${r} (fracción equivalente).`,
+    numerador: 'Numerador',
+    denominador: 'Denominador',
     abrir: 'Abrir',
     borrar: 'Borrar',
     correcto: '¡Correcto! La puerta se abre.',

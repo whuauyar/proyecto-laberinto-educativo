@@ -25,6 +25,8 @@ export const OP_COLOR: Record<OpKind, string> = {
   '-': '#e8710a',
   '×': '#8e44ad',
   '÷': '#0f8a7a',
+  fh: '#c2185b',
+  fe: '#6a1b9a',
 };
 
-export const OP_SYMBOL: Record<OpKind, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷' };
+export const OP_SYMBOL: Record<OpKind, string> = { '+': '+', '-': '−', '×': '×', '÷': '÷', fh: '½', fe: '¾' };

@@ -1,4 +1,5 @@
-import { Operation, symbol } from './types';
+import { lcm } from './fractions';
+import { MINUS, Operation, symbol } from './types';
 
 /** Pista tras el primer error. Nunca dice el resultado. */
 export function hintFor(o: Operation): string {
@@ -22,6 +23,9 @@ export function hintFor(o: Operation): string {
     }
     case '÷':
       return `¿Qué número por ${o.b} da ${o.a}?`;
+    case 'fh':
+    case 'fe':
+      return fracHint(o);
   }
 }
 
@@ -36,5 +40,18 @@ export function checkFor(o: Operation): string {
       return `${o.result} ÷ ${o.b} = ${o.a}`;
     case '÷':
       return `${o.result} × ${o.b} = ${o.a}`;
+    case 'fh':
+    case 'fe': {
+      const f = o.frac!;
+      return `${f.r.n}/${f.r.d} ${f.sign === '+' ? MINUS : '+'} ${f.y.n}/${f.y.d} = ${f.x.n}/${f.x.d}`;
+    }
   }
+}
+
+function fracHint(o: Operation): string {
+  const f = o.frac!;
+  const accion = f.sign === '+' ? 'Suma' : 'Resta';
+  if (f.x.d === f.y.d) return `Mismo denominador: se queda igual (${f.x.d}). ${accion} solo los numeradores.`;
+  const m = lcm(f.x.d, f.y.d);
+  return `Busca un denominador común: ${m} sirve para ${f.x.d} y ${f.y.d}. Convierte cada fracción y luego ${accion.toLowerCase()} los numeradores.`;
 }

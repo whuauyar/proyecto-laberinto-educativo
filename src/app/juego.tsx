@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { answer, createGame, GameState, openedCount, slide, stars, step } from '@/core/game/session';
 import { Dir } from '@/core/maze/maze';
-import { levelForWorld, worldById } from '@/core/progress/levels';
+import { levelForWorld, worldById, worldOps } from '@/core/progress/levels';
 import { T } from '@/i18n/es-PE';
 import { useProfile } from '@/state/profile';
 import { DoorPanel } from '@/ui/DoorPanel';
 import { DPad } from '@/ui/DPad';
 import { MazeView } from '@/ui/MazeView';
+import { Companion, useCompanion } from '@/ui/companion/Companion';
 import { C } from '@/ui/theme';
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 31);
@@ -20,11 +21,20 @@ export default function Juego() {
   const grade = useProfile((s) => s.grade);
   const recordResult = useProfile((s) => s.recordResult);
   const level = levelForWorld(world, grade);
+  const ops = useMemo(() => worldOps(world, grade), [world, grade]);
+  const cuaderno = useProfile((s) => s.cuaderno);
+  const avatar = useProfile((s) => s.avatar);
+  const name = useProfile((s) => s.name);
+  const sound = useProfile((s) => s.sound);
+  const buddy = useCompanion({ name, sound });
 
   const make = useCallback(
-    (seed: number) => createGame({ seed, level, ops: world.ops }),
-    [level, world],
+    (seed: number) => createGame({ seed, level, ops, cuaderno }),
+    [level, ops, cuaderno],
   );
+  useEffect(() => {
+    buddy.react('inicio');
+  }, []);
   const [game, setGame] = useState<GameState>(() => make(params.semilla ? Number(params.semilla) : newSeed()));
   const gameRef = useRef(game);
   gameRef.current = game;
@@ -35,7 +45,10 @@ export default function Juego() {
   const apply = (r: { state: GameState; bumped?: { id: number } }, d: Dir) => {
     lastDir.current = d;
     setGame(r.state);
-    if (r.bumped) setActiveDoor(r.bumped.id);
+    if (r.bumped) {
+      setActiveDoor(r.bumped.id);
+      buddy.react('puerta');
+    }
   };
   const onStep = (d: Dir) => activeDoor === null && apply(step(gameRef.current, d), d);
   const onSlide = (d: Dir) => activeDoor === null && apply(slide(gameRef.current, d), d);
@@ -60,23 +73,31 @@ export default function Juego() {
     if (game.finished && !recorded.current) {
       recorded.current = true;
       recordResult(world.id, stars(game));
+      buddy.react('final');
     }
   }, [game.finished]);
 
   const { width, height } = useWindowDimensions();
-  const mazeSize = Math.max(220, Math.min(width - 24, height - 300, 620));
+  const mazeSize = Math.max(220, Math.min(width - 24, height - 380, 620));
   const door = activeDoor === null ? null : game.doors.find((d) => d.id === activeDoor) ?? null;
 
   const restart = () => {
     recorded.current = false;
+    buddy.stop();
     setActiveDoor(null);
     setGame(make(newSeed()));
+    buddy.react('inicio');
   };
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable onPress={() => router.back()} style={styles.back} accessibilityLabel={T.juego.salir}>
+        <Pressable
+          onPress={() => {
+            buddy.stop();
+            router.back();
+          }}
+          style={styles.back} accessibilityLabel={T.juego.salir}>
           <Text style={styles.backText}>←</Text>
         </Pressable>
         <View style={{ flex: 1 }}>
@@ -89,9 +110,11 @@ export default function Juego() {
 
       <View style={styles.center}>
         <View style={styles.mazeCard}>
-          <MazeView game={game} size={mazeSize} onStep={onStep} onSlide={onSlide} />
+          <MazeView game={game} size={mazeSize} onStep={onStep} onSlide={onSlide} avatar={avatar} />
         </View>
-        <Text style={styles.help}>{T.juego.ayudaMover}</Text>
+        <View style={styles.buddy}>
+          <Companion avatar={avatar} text={buddy.text || T.juego.ayudaMover} dance={buddy.dance} size={60} />
+        </View>
         <DPad onMove={onSlide} />
       </View>
 
@@ -100,10 +123,12 @@ export default function Juego() {
           key={`${door.id}`}
           door={door}
           onClose={() => setActiveDoor(null)}
+          buddy={buddy.text ? <Companion avatar={avatar} text={buddy.text} dance={buddy.dance} size={44} /> : null}
           onAnswer={(correct, value) => {
             const r = answer(gameRef.current, door.id, correct, value);
             gameRef.current = r.state;
             setGame(r.state);
+            buddy.react(r.outcome.kind);
             return r.outcome;
           }}
           onOpened={() => {
@@ -119,6 +144,7 @@ export default function Juego() {
       {game.finished && (
         <View style={styles.overlay}>
           <View style={styles.result}>
+            <Companion avatar={avatar} text={buddy.text} dance={buddy.dance} size={96} bubbleSide='top' />
             <Text style={styles.resultTitle}>{T.resultado.titulo}</Text>
             <Text style={styles.stars}>
               {'★'.repeat(stars(game))}
@@ -129,7 +155,13 @@ export default function Juego() {
             <Pressable style={[styles.btn, { backgroundColor: C.ok }]} onPress={restart}>
               <Text style={styles.btnText}>{T.resultado.otro}</Text>
             </Pressable>
-            <Pressable style={[styles.btn, { backgroundColor: C.accent }]} onPress={() => router.back()}>
+            <Pressable
+              style={[styles.btn, { backgroundColor: C.accent }]}
+              onPress={() => {
+                buddy.stop();
+                router.back();
+              }}
+            >
               <Text style={styles.btnText}>{T.resultado.inicio}</Text>
             </Pressable>
           </View>
@@ -148,7 +180,7 @@ const styles = StyleSheet.create({
   info: { fontSize: 15, color: C.muted },
   center: { flex: 1, alignItems: 'center', gap: 10, paddingTop: 4 },
   mazeCard: { padding: 6, backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line },
-  help: { fontSize: 14, color: C.muted, textAlign: 'center', paddingHorizontal: 16 },
+  buddy: { alignSelf: 'stretch', paddingHorizontal: 14, minHeight: 70, justifyContent: 'center' },
   overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(20,24,40,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   result: { backgroundColor: C.card, borderRadius: 20, padding: 22, width: '100%', maxWidth: 380, alignItems: 'center', gap: 10 },
   resultTitle: { fontSize: 24, fontWeight: '900', color: C.ink, textAlign: 'center' },

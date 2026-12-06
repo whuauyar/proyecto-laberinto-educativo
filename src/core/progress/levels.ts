@@ -10,7 +10,7 @@ export const gradeToLevel = (g: Grade): Level => (g >= 5 ? 5 : (g as Level));
 export const hidesMulDiv = (g: Grade): boolean => g <= 2;
 
 export interface World {
-  id: 1 | 2 | 3 | 4 | 5;
+  id: 1 | 2 | 3 | 4 | 5 | 6;
   ops: OpKind[];
 }
 
@@ -20,17 +20,22 @@ export const WORLDS: World[] = [
   { id: 3, ops: ['×'] },
   { id: 4, ops: ['÷'] },
   { id: 5, ops: ['+', '-', '×', '÷'] },
+  { id: 6, ops: ['fh', 'fe'] },
 ];
+
+/** [Suponiendo] Fracciones desde 3.er grado: homogéneas en 3.º, homogéneas y heterogéneas desde 4.º. */
+export const FRACCIONES_DESDE: Grade = 3;
+export const worldOps = (w: World, g: Grade): OpKind[] => (w.id === 6 && g < 4 ? ['fh'] : w.ops);
 
 export const worldById = (id: number): World => WORLDS.find((w) => w.id === id) ?? WORLDS[0];
 
 export function visibleWorlds(g: Grade): World[] {
-  return hidesMulDiv(g) ? WORLDS.filter((w) => w.id <= 2) : WORLDS;
+  return WORLDS.filter((w) => (w.id === 6 ? g >= FRACCIONES_DESDE : !hidesMulDiv(g) || w.id <= 2));
 }
 
-/** Los mundos 1 a 4 recorren los niveles 1 a 4; el mundo 5 es siempre nivel 5. */
+/** Los mundos 1 a 4 recorren los niveles 1 a 4; el mundo 5 es siempre nivel 5; el de fracciones sigue al grado (3.º Básico, 4.º Intermedio, 5.º–6.º Avanzado). */
 export const levelForWorld = (w: World, g: Grade): Level =>
-  w.id === 5 ? 5 : (Math.min(gradeToLevel(g), 4) as Level);
+  w.id === 5 ? 5 : w.id === 6 ? gradeToLevel(g) : (Math.min(gradeToLevel(g), 4) as Level);
 
 export const MAZE_BY_LEVEL: Record<Level, { size: number; doors: number }> = {
   1: { size: 5, doors: 3 },

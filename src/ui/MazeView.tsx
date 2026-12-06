@@ -1,6 +1,7 @@
 import { memo, ReactElement, useMemo, useRef } from 'react';
 import { PanResponder, View } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
+import { AvatarId, AvatarInSvg } from './Avatar';
 import { GameState } from '@/core/game/session';
 import { cellX, cellY, Dir, dirBetween, isOpen } from '@/core/maze/maze';
 import { C, OP_COLOR, OP_SYMBOL } from './theme';
@@ -10,6 +11,7 @@ interface Props {
   size: number;
   onStep: (d: Dir) => void;
   onSlide: (d: Dir) => void;
+  avatar: AvatarId;
 }
 
 const Walls = memo(function Walls({ game, cs }: { game: GameState; cs: number }) {
@@ -32,7 +34,7 @@ const Walls = memo(function Walls({ game, cs }: { game: GameState; cs: number })
   );
 });
 
-export function MazeView({ game, size, onStep, onSlide }: Props) {
+export function MazeView({ game, size, onStep, onSlide, avatar }: Props) {
   const m = game.maze;
   const cs = size / m.size;
   const latest = useRef({ game, cs, onStep, onSlide });
@@ -98,11 +100,8 @@ export function MazeView({ game, size, onStep, onSlide }: Props) {
           );
         })}
         <Walls game={game} cs={cs} />
-        <G>
-          <Circle cx={px} cy={py} r={cs * 0.32} fill="#ff8a3d" stroke="#c55a12" strokeWidth={2} />
-          <Circle cx={px - cs * 0.1} cy={py - cs * 0.06} r={cs * 0.045} fill={C.ink} />
-          <Circle cx={px + cs * 0.1} cy={py - cs * 0.06} r={cs * 0.045} fill={C.ink} />
-        </G>
+        <Circle cx={px} cy={py} r={cs * 0.44} fill="#fff3d6" stroke="#ff8a3d" strokeWidth={2} />
+        <AvatarInSvg id={avatar} x={px - cs * 0.42} y={py - cs * 0.42} size={cs * 0.84} />
       </Svg>
     </View>
   );

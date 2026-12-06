@@ -4,19 +4,21 @@ App móvil (iOS y Android) hecha con React Native / Expo: un laberinto donde cad
 
 ## Estado
 
-Primera versión jugable (prototipo). Expo SDK 58, Expo Router, TypeScript.
+Versión 1.1 (prototipo). Expo SDK 58, Expo Router, TypeScript.
 
 Qué hay:
 
-- Inicio con el grado (1.º a 6.º) y los 5 mundos. El grado fija el nivel; en 1.º y 2.º la multiplicación y la división quedan ocultas.
+- Compañero: 8 animales de la Amazonía (Tortu, Oto, Guaca, Tapi, Pere, Tuqui, Coto, Hormi) y el nombre del niño. Es el personaje del laberinto, da ánimos con voz (lector de texto del teléfono) y globo, y baila con música original (`scripts/compose-music.mjs`).
+- Inicio con el grado (1.º a 6.º) y los mundos. El grado fija el nivel; en 1.º y 2.º la multiplicación y la división quedan ocultas.
 - Laberinto generado con semilla (DFS), de 5×5 a 13×13 según el nivel, con 3 a 7 puertas obligatorias sobre el camino.
 - Movimiento: deslizar el dedo (hasta el siguiente cruce o puerta), tocar una celda vecina o usar las flechas. En la web, también las flechas del teclado.
 - Puertas rápidas con teclado numérico propio. 1.er error: pista. 2.º error: solución en morado y operación nueva. Sin vidas.
-- Puerta cuaderno (la última puerta desde el nivel 2, solo + − ÷): las plantillas de PROYECTO_CALCULOS en un WebView, con la operación que manda la app.
+- Puertas cuaderno: desde el nivel 2 todas las puertas de + − ÷ usan las plantillas de PROYECTO_CALCULOS en un WebView, con su nivel (Básico, Intermedio, Avanzado). Un ajuste en Inicio vuelve al modo ágil (solo la última puerta). × sigue con teclado.
+- Río de las fracciones (desde 3.º): homogéneas en 3.º, homogéneas y heterogéneas desde 4.º. El niño escribe numerador y denominador; vale cualquier fracción equivalente.
 - División siempre exacta. En el cuaderno usa los rangos de la referencia: Básico 2 cifras ÷ 2–5, Intermedio 3 cifras ÷ 2–9, Avanzado 4 cifras ÷ 3–9 con ceros en el cociente.
 - Estrellas por laberinto (3 sin errores, 2 con 1–2, 1 con más), guardadas en el dispositivo.
 
-Qué falta (siguientes versiones): perfiles múltiples, mapa de 6 laberintos por mundo y desbloqueos, cofres y puertas opcionales, cámara que sigue al personaje en 11×11 y 13×13, control parental y pantalla de adultos, sonido, arte, ajuste automático de dificultad y repaso de errores.
+Qué falta (siguientes versiones): perfiles múltiples, mapa de 6 laberintos por mundo y desbloqueos, cofres y puertas opcionales, cámara que sigue al personaje en 11×11 y 13×13, control parental y pantalla de adultos, arte final de los compañeros, ajuste automático de dificultad y repaso de errores.
 
 ## Probar
 

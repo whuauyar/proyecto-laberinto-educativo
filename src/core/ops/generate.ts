@@ -1,10 +1,14 @@
 import { Rng, pick } from '../rng';
 import { genAddSubInicio, genAddSubLevel, RefLevel } from './addSub';
 import { genDivCuaderno, genDivRapida, genMul } from './mulDiv';
-import { DoorKind, Level, OpKind, Operation, opKey } from './types';
+import { genFracHeterogenea, genFracHomogenea } from './fractions';
+import { DoorKind, isFraction, Level, OpKind, Operation, opKey } from './types';
 
 /** La multiplicación no tiene plantilla vertical en la referencia: sus puertas son siempre rápidas. */
-export const tieneCuaderno = (op: OpKind, level: Level): boolean => level >= 2 && op !== '×';
+export const tieneCuaderno = (op: OpKind, level: Level): boolean => level >= 2 && (op === '+' || op === '-' || op === '÷');
+
+/** Fracciones: hasta nivel 3 Básico, nivel 4 Intermedio, nivel 5 Avanzado. */
+const refFraccion = (level: Level): RefLevel => (level <= 3 ? 'b' : level === 4 ? 'i' : 'a');
 
 /** Nivel de la referencia (Básico, Intermedio, Avanzado) que usa cada nivel en las puertas cuaderno. */
 function refCuaderno(rng: Rng, level: Level): RefLevel {
@@ -24,10 +28,14 @@ function genAddSubRapida(rng: Rng, op: '+' | '-', level: Level): Operation {
 }
 
 function genOnce(rng: Rng, op: OpKind, level: Level, kind: DoorKind): Operation {
+  if (isFraction(op)) {
+    const f = op === 'fh' ? genFracHomogenea(rng, refFraccion(level)) : genFracHeterogenea(rng, refFraccion(level));
+    return { op, a: f.x.n, b: f.y.n, result: f.r.n / f.r.d, frac: f, ref: refFraccion(level) };
+  }
   if (kind === 'cuaderno' && tieneCuaderno(op, level)) {
     const ref = refCuaderno(rng, level);
-    if (op === '÷') return genDivCuaderno(rng, ref);
-    return genAddSubLevel(rng, op as '+' | '-', ref);
+    const o = op === '÷' ? genDivCuaderno(rng, ref) : genAddSubLevel(rng, op as '+' | '-', ref);
+    return { ...o, ref };
   }
   if (op === '+' || op === '-') return genAddSubRapida(rng, op, level);
   if (op === '×') return genMul(rng, level);
