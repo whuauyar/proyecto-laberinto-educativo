@@ -76,6 +76,24 @@ export default function Inicio() {
           <Text style={styles.settingText}>Voz y música del compañero</Text>
           <Switch value={sound} onValueChange={setSound} />
         </View>
+        <Pressable
+          style={styles.voiceBtn}
+          onPress={async () => {
+            setVoz('probando');
+            setVoz(await probarVoz());
+          }}
+        >
+          <Text style={styles.voiceBtnText}>🔊 Probar la voz</Text>
+        </Pressable>
+        {voz === 'probando' && <Text style={styles.note}>Escuchando…</Text>}
+        {voz && voz !== 'probando' && (
+          <Text style={[styles.note, { textAlign: 'left' }]}>
+            {voz.hablo
+              ? '✔ El teléfono habló. Si no lo escuchaste, sube el volumen multimedia (no el del timbre).'
+              : '✖ El teléfono no habló. En Ajustes del teléfono busca «Salida de texto a voz», elige «Servicios de voz de Google», descarga el idioma Español y sube el volumen multimedia.'}
+            {`\nVoces en español: ${voz.voces < 0 ? '?' : voz.voces}${voz.error ? ` · error: ${voz.error}` : ''}`}
+          </Text>
+        )}
       </ScrollView>
       <AvatarPicker
         key={showPicker ? 'open' : 'closed'}
