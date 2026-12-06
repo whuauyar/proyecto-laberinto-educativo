@@ -49,3 +49,7 @@ desktop.ini
 # Editores
 .vscode/
 .idea/
+
+# Expo extra
+.kotlin/
+*.orig.*
